@@ -12,16 +12,20 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
-import {
-  evaluateLocationAgainstVenue,
-  getBrowserCoordinates,
-} from "@/lib/geo";
+import { resolveMeetingStartTelemetry } from "@/lib/geo";
 import { ProsperityHeaderCard } from "@/components/common/ProsperityHeaderCard";
-import { LeaderService, type LeaderMeeting } from "@/services/leaderService";
+import {
+  LeaderService,
+  type LeaderMeeting,
+  type LiveCrowdProofResult,
+} from "@/services/leaderService";
 import {
   DiscussionReportService,
+  type DiscussionReportRecord,
   type DiscussionTopic,
 } from "@/services/reportService";
+import { StartMeetingModal } from "@/components/leader/StartMeetingModal";
+import { LiveCrowdCameraModal } from "@/components/leader/LiveCrowdCameraModal";
 import {
   DiscussionReportModal,
   type DiscussionReportInitialData,
@@ -41,10 +45,17 @@ export function LeaderMeetingsPage() {
   const [filter, setFilter] = useState<"UPCOMING" | "ACTIVE" | "COMPLETED">(
     "UPCOMING",
   );
-  const [startingId, setStartingId] = useState<string | null>(null);
+  const [startTopic, setStartTopic] = useState<DiscussionTopic | null>(null);
+  const [startDraftMeeting, setStartDraftMeeting] =
+    useState<LeaderMeeting | null>(null);
   const [previewDoc, setPreviewDoc] = useState<TopicDocumentPreview | null>(
     null,
   );
+  const [cameraContext, setCameraContext] = useState<{
+    meeting: LeaderMeeting;
+    total: number;
+    verified: number;
+  } | null>(null);
 
   const [reportInitialData, setReportInitialData] =
     useState<DiscussionReportInitialData | null>(null);
@@ -144,7 +155,7 @@ export function LeaderMeetingsPage() {
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ["leader-meetings", groupId] });
 
-  const handleStartTopic = async (topic: DiscussionTopic) => {
+  const handleStartTopic = (topic: DiscussionTopic) => {
     if (!currentGroup || !member) return;
     if (activeMeetings.length > 0) {
       toast.warning(
@@ -156,46 +167,46 @@ export function LeaderMeetingsPage() {
       return;
     }
 
-    setStartingId(topic.id);
-    const coords = await getBrowserCoordinates({
-      allowLowAccuracyFallback: true,
+    setStartTopic(topic);
+  };
+
+  const openReportWithProof = (
+    m: LeaderMeeting,
+    total: number,
+    verified: number,
+    liveProof: LiveCrowdProofResult | null,
+    existingReport: DiscussionReportRecord | null,
+  ) => {
+    if (!currentGroup) return;
+    const startTelemetry = resolveMeetingStartTelemetry({
+      group: currentGroup,
+      meeting: m,
     });
-    const res = await LeaderService.startMeeting({
+
+    setReportInitialData({
       groupId: currentGroup.id,
-      leaderId: member.id,
-      title: topic.title,
-      agenda: topic.description,
-      meetingType: "SCHEDULED",
-      latitude: coords.latitude,
-      longitude: coords.longitude,
-      accuracy: coords.accuracy,
-      source: coords.source,
+      groupName: currentGroup.name,
+      woreda: currentGroup.woreda || "",
+      meetingId: m.id,
+      meetingTitle: m.title,
+      meetingAgenda: m.agenda,
+      topicId: m.topic_id || undefined,
+      meetingStartedAt: m.actual_start_at || null,
       registeredLat: currentGroup.registered_latitude,
       registeredLon: currentGroup.registered_longitude,
       registeredRadiusMeters: currentGroup.registered_radius_meters,
-      topicId: topic.id,
+      startLatitude: startTelemetry.startLatitude,
+      startLongitude: startTelemetry.startLongitude,
+      startDistanceMeters: startTelemetry.startDistanceMeters,
+      startLocationStatus: startTelemetry.startLocationStatus,
+      leaderName: profile?.full_name || member?.full_name || "የቤተሰብ ሰብሳቢ",
+      totalMembers: total,
+      verifiedCount: verified,
+      absentCount: Math.max(0, total - verified),
+      liveProof,
+      existingReport,
     });
-    setStartingId(null);
-
-    if (res.error) {
-      toast.error(res.error);
-    } else {
-      if (res.startLocationStatus === "OUT_OF_RANGE") {
-        toast.warning(
-          isAm
-            ? `"${topic.title}" ተጀምሯል (ከተመዘገበው ቦታ ${res.startDistanceMeters ?? ""}ሜ ርቀው ስለሆነ Flag ተደርጓል)።`
-            : `"${topic.title}" started (flagged: ${res.startDistanceMeters ?? ""}m away).`,
-        );
-      } else {
-        toast.success(
-          isAm
-            ? `"${topic.title}" ስብሰባ በተሳካ ሁኔታ ተጀምሯል — ሰዓት ቆጠራ ጀምሯል!`
-            : `"${topic.title}" started — timer running!`,
-        );
-      }
-      await refresh();
-      setFilter("ACTIVE");
-    }
+    setShowReportModal(true);
   };
 
   const handleOpenReport = async (m: LeaderMeeting) => {
@@ -216,36 +227,13 @@ export function LeaderMeetingsPage() {
     const total = totalRes.count || 0;
     const verified = verifiedRes.count || 0;
 
-    const startEval = evaluateLocationAgainstVenue({
-      registeredLat: currentGroup.registered_latitude,
-      registeredLon: currentGroup.registered_longitude,
-      registeredRadiusMeters: currentGroup.registered_radius_meters,
-      actualLat: m.latitude,
-      actualLon: m.longitude,
-    });
+    if (!existingReport && !m.live_verification_photo_url) {
+      setCameraContext({ meeting: m, total, verified });
+      return;
+    }
 
-    setReportInitialData({
-      groupId: currentGroup.id,
-      groupName: currentGroup.name,
-      woreda: currentGroup.woreda || "",
-      meetingId: m.id,
-      meetingTitle: m.title,
-      meetingAgenda: m.agenda,
-      topicId: m.topic_id || undefined,
-      meetingStartedAt: m.actual_start_at || null,
-      registeredLat: currentGroup.registered_latitude,
-      registeredLon: currentGroup.registered_longitude,
-      registeredRadiusMeters: currentGroup.registered_radius_meters,
-      startLatitude: m.latitude ?? null,
-      startLongitude: m.longitude ?? null,
-      startDistanceMeters:
-        m.start_location_distance_meters ?? startEval.distanceMeters,
-      startLocationStatus: m.start_location_status || startEval.status,
-      leaderName: profile?.full_name || member?.full_name || "የቤተሰብ ሰብሳቢ",
-      totalMembers: total,
-      verifiedCount: verified,
-      absentCount: Math.max(0, total - verified),
-      liveProof: m.live_verification_photo_url
+    const existingProof: LiveCrowdProofResult | null =
+      m.live_verification_photo_url
         ? {
             photoUrl: m.live_verification_photo_url,
             detectedCount: m.detected_headcount ?? verified,
@@ -258,10 +246,9 @@ export function LeaderMeetingsPage() {
             capturedAt: m.actual_end_at || new Date().toISOString(),
             metadata: {},
           }
-        : null,
-      existingReport,
-    });
-    setShowReportModal(true);
+        : null;
+
+    openReportWithProof(m, total, verified, existingProof, existingReport);
   };
 
   return (
@@ -378,37 +365,94 @@ export function LeaderMeetingsPage() {
 
                   <button
                     type="button"
-                    disabled={startingId === tp.id}
                     onClick={() => handleStartTopic(tp)}
-                    className="w-full h-11 rounded-lg bg-[#0077BE] hover:bg-[#005F99] active:scale-[0.98] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-[background-color,transform] duration-150 disabled:opacity-50"
+                    className="w-full h-11 rounded-lg bg-[#0077BE] hover:bg-[#005F99] active:scale-[0.98] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-[background-color,transform] duration-150"
                   >
                     <Play size={14} weight="fill" />
-                    <span>
-                      {startingId === tp.id ? "..." : t.startMeetingNow}
-                    </span>
+                    <span>{t.startMeetingNow}</span>
                   </button>
                 </div>
               </div>
             ))}
 
           {filter === "UPCOMING" &&
-            draftMeetings.map((m) => (
-              <div
-                key={m.id}
-                className="bg-white rounded-2xl border border-slate-900/[0.08] p-5 space-y-2"
-              >
-                <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
-                  <ClockCountdown size={14} weight="regular" />
-                  <span>{isAm ? "ረቂቅ" : "Draft"}</span>
-                </span>
-                <h3 className="text-base font-medium text-slate-900 font-heading">
-                  {m.title}
-                </h3>
-                {m.agenda && (
-                  <p className="text-xs text-slate-500">{m.agenda}</p>
-                )}
-              </div>
-            ))}
+            draftMeetings.map((m) => {
+              const mDoc = resolveMeetingDoc(m);
+              return (
+                <div
+                  key={m.id}
+                  className="bg-white rounded-2xl border border-[#0077BE]/25 hover:border-[#0077BE]/45 overflow-hidden flex flex-col justify-between transition-colors"
+                >
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="inline-flex items-center gap-1 font-medium text-[#005894]">
+                          <ClockCountdown size={14} weight="regular" />
+                          <span>
+                            {isAm ? "በአስተዳዳሪ የተያዘ" : "Scheduled by Admin"}
+                          </span>
+                        </span>
+                        {m.scheduled_start_at && (
+                          <span className="text-[11px] font-mono text-slate-500 tabular-nums">
+                            {new Date(m.scheduled_start_at).toLocaleDateString()}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-base font-medium text-slate-900 font-heading">
+                        {m.title}
+                      </h3>
+                      {m.agenda && (
+                        <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                          {m.agenda}
+                        </p>
+                      )}
+
+                      {mDoc && (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewDoc(mDoc)}
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F5F8FC] hover:bg-[#E8F4FC] border border-slate-900/[0.08] text-xs font-medium text-[#00589E] transition-colors"
+                        >
+                          <span className="flex items-center gap-2 min-w-0">
+                            <FilePdf
+                              size={16}
+                              weight="regular"
+                              className="shrink-0 text-slate-500"
+                            />
+                            <span className="truncate">
+                              {mDoc.documentName || "የውይይት ሰነድ"}
+                            </span>
+                          </span>
+                          <span className="shrink-0 underline">
+                            {isAm ? "ሰነድ እይ" : "View doc"}
+                          </span>
+                        </button>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (activeMeetings.length > 0) {
+                          toast.warning(
+                            isAm
+                              ? `በአሁኑ ሰዓት "${activeMeetings[0].title}" ስብሰባ በመካሄድ ላይ ነው።`
+                              : `"${activeMeetings[0].title}" is already in progress.`,
+                          );
+                          setFilter("ACTIVE");
+                          return;
+                        }
+                        setStartDraftMeeting(m);
+                      }}
+                      className="w-full h-11 rounded-lg bg-[#0077BE] hover:bg-[#005F99] active:scale-[0.98] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-[background-color,transform] duration-150"
+                    >
+                      <Play size={14} weight="fill" />
+                      <span>{t.startMeetingNow}</span>
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
 
           {filter === "ACTIVE" &&
             activeMeetings.map((m) => {
@@ -543,6 +587,40 @@ export function LeaderMeetingsPage() {
         doc={previewDoc}
         onClose={() => setPreviewDoc(null)}
       />
+
+      <StartMeetingModal
+        open={Boolean(startTopic || startDraftMeeting)}
+        topic={startTopic}
+        draftMeeting={startDraftMeeting}
+        onClose={() => {
+          setStartTopic(null);
+          setStartDraftMeeting(null);
+        }}
+        onStarted={async () => {
+          setStartTopic(null);
+          setStartDraftMeeting(null);
+          await refresh();
+          queryClient.invalidateQueries({
+            queryKey: ["leader-dashboard", groupId],
+          });
+          setFilter("ACTIVE");
+        }}
+      />
+
+      {cameraContext && currentGroup && (
+        <LiveCrowdCameraModal
+          open={Boolean(cameraContext)}
+          meetingId={cameraContext.meeting.id}
+          groupId={currentGroup.id}
+          recordedAttendanceCount={cameraContext.verified}
+          onClose={() => setCameraContext(null)}
+          onVerified={(proof) => {
+            const ctx = cameraContext;
+            setCameraContext(null);
+            openReportWithProof(ctx.meeting, ctx.total, ctx.verified, proof, null);
+          }}
+        />
+      )}
 
       <DiscussionReportModal
         open={showReportModal}

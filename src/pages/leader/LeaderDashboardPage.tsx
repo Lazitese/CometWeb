@@ -26,8 +26,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
 import { useNotifications } from "@/contexts/NotificationsContext";
 import {
-  evaluateLocationAgainstVenue,
   getBrowserCoordinates,
+  resolveMeetingStartTelemetry,
 } from "@/lib/geo";
 import {
   LeaderService,
@@ -323,12 +323,9 @@ export function LeaderDashboardPage() {
     setHubOpen(false);
     setQrOpen(false);
 
-    const startEval = evaluateLocationAgainstVenue({
-      registeredLat: currentGroup.registered_latitude,
-      registeredLon: currentGroup.registered_longitude,
-      registeredRadiusMeters: currentGroup.registered_radius_meters,
-      actualLat: activeMeeting.latitude,
-      actualLon: activeMeeting.longitude,
+    const startTelemetry = resolveMeetingStartTelemetry({
+      group: currentGroup,
+      meeting: activeMeeting,
     });
 
     // Keep meeting ACTIVE so timer counts until report is submitted
@@ -344,12 +341,10 @@ export function LeaderDashboardPage() {
       registeredLat: currentGroup.registered_latitude,
       registeredLon: currentGroup.registered_longitude,
       registeredRadiusMeters: currentGroup.registered_radius_meters,
-      startLatitude: activeMeeting.latitude ?? null,
-      startLongitude: activeMeeting.longitude ?? null,
-      startDistanceMeters:
-        activeMeeting.start_location_distance_meters ?? startEval.distanceMeters,
-      startLocationStatus:
-        activeMeeting.start_location_status || startEval.status,
+      startLatitude: startTelemetry.startLatitude,
+      startLongitude: startTelemetry.startLongitude,
+      startDistanceMeters: startTelemetry.startDistanceMeters,
+      startLocationStatus: startTelemetry.startLocationStatus,
       leaderName: profile?.full_name || member?.full_name || "የቤተሰብ ሰብሳቢ",
       totalMembers: roster.length,
       verifiedCount,

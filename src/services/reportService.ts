@@ -1,5 +1,8 @@
 import { supabase } from "@/lib/supabase";
-import { evaluateLocationAgainstVenue } from "@/lib/geo";
+import {
+  computeCombinedLocationFlag,
+  evaluateLocationAgainstVenue,
+} from "@/lib/geo";
 
 export interface DiscussionTopic {
   id: string;
@@ -110,7 +113,33 @@ export const DiscussionReportService = {
         payload.agenda_topic?.trim() ||
         "የቤተሰብ ውይይት ሪፖርት ቀርቦ ስብሰባው በተሳካ ሁኔታ ተጠናቋል።";
 
-      let timingAndGeoMeta: Record<string, unknown> = {
+      const submitEval = evaluateLocationAgainstVenue({
+        registeredLat: payload.registered_latitude,
+        registeredLon: payload.registered_longitude,
+        registeredRadiusMeters: payload.registered_radius_meters,
+        actualLat: payload.submit_latitude,
+        actualLon: payload.submit_longitude,
+        actualAccuracy: payload.submit_accuracy,
+        source: payload.submit_location_source,
+      });
+
+      const safeSubmitLat =
+        payload.submit_location_source === "fallback"
+          ? null
+          : (payload.submit_latitude ?? null);
+      const safeSubmitLon =
+        payload.submit_location_source === "fallback"
+          ? null
+          : (payload.submit_longitude ?? null);
+
+      const startStatus =
+        payload.start_location_status ??
+        (payload.registered_latitude == null ? "UNREGISTERED" : "GPS_UNAVAILABLE");
+      const submitStatus = payload.submit_location_status ?? submitEval.status;
+      const submitDistance =
+        payload.submit_distance_meters ?? submitEval.distanceMeters;
+
+      const timingAndGeoMeta: Record<string, unknown> = {
         meeting_started_at: payload.meeting_started_at ?? null,
         report_submitted_at: nowIso,
         duration_seconds:
@@ -126,89 +155,15 @@ export const DiscussionReportService = {
         start_latitude: payload.start_latitude ?? null,
         start_longitude: payload.start_longitude ?? null,
         start_distance_meters: payload.start_distance_meters ?? null,
-        start_location_status: payload.start_location_status ?? null,
-        submit_latitude: payload.submit_latitude ?? null,
-        submit_longitude: payload.submit_longitude ?? null,
-        submit_distance_meters: payload.submit_distance_meters ?? null,
-        submit_location_status: payload.submit_location_status ?? null,
-        location_flag_status: payload.location_flag_status ?? null,
+        start_location_status: startStatus,
+        submit_latitude: safeSubmitLat,
+        submit_longitude: safeSubmitLon,
+        submit_distance_meters: submitDistance,
+        submit_location_status: submitStatus,
+        location_flag_status:
+          payload.location_flag_status ??
+          computeCombinedLocationFlag(startStatus, submitStatus),
       };
-
-      if (payload.meeting_id) {
-        const { data: rpcFinal, error: finalizeErr } = await supabase.rpc(
-          "rpc_finalize_meeting_submit_check",
-          {
-            p_meeting_id: payload.meeting_id,
-            p_lat: payload.submit_latitude ?? null,
-            p_lon: payload.submit_longitude ?? null,
-            p_accuracy: payload.submit_accuracy ?? null,
-            p_summary: meetingSummary,
-          },
-        );
-
-        if (!finalizeErr && rpcFinal && typeof rpcFinal === "object") {
-          const r = rpcFinal as Record<string, unknown>;
-          if (r.success) {
-            timingAndGeoMeta = {
-              meeting_started_at: r.meeting_started_at ?? timingAndGeoMeta.meeting_started_at,
-              report_submitted_at: r.report_submitted_at ?? nowIso,
-              duration_seconds: r.duration_seconds ?? timingAndGeoMeta.duration_seconds,
-              start_latitude: r.start_latitude ?? timingAndGeoMeta.start_latitude,
-              start_longitude: r.start_longitude ?? timingAndGeoMeta.start_longitude,
-              start_distance_meters: r.start_distance_meters ?? timingAndGeoMeta.start_distance_meters,
-              start_location_status: r.start_location_status ?? timingAndGeoMeta.start_location_status,
-              submit_latitude: r.submit_latitude ?? timingAndGeoMeta.submit_latitude,
-              submit_longitude: r.submit_longitude ?? timingAndGeoMeta.submit_longitude,
-              submit_distance_meters: r.submit_distance_meters ?? timingAndGeoMeta.submit_distance_meters,
-              submit_location_status: r.submit_location_status ?? timingAndGeoMeta.submit_location_status,
-              location_flag_status: r.location_flag_status ?? timingAndGeoMeta.location_flag_status,
-            };
-          }
-        } else {
-          // Graceful client-side evaluation fallback if migration isn't applied yet
-          const submitEval = evaluateLocationAgainstVenue({
-            registeredLat: payload.registered_latitude,
-            registeredLon: payload.registered_longitude,
-            registeredRadiusMeters: payload.registered_radius_meters,
-            actualLat: payload.submit_latitude,
-            actualLon: payload.submit_longitude,
-            actualAccuracy: payload.submit_accuracy,
-            source: payload.submit_location_source,
-          });
-          timingAndGeoMeta.submit_distance_meters = submitEval.distanceMeters;
-          timingAndGeoMeta.submit_location_status = submitEval.status;
-
-          await supabase
-            .from("meetings")
-            .update({
-              status: "COMPLETED",
-              actual_end_at: nowIso,
-              updated_at: nowIso,
-            })
-            .eq("id", payload.meeting_id);
-
-          await supabase
-            .from("attendance_records")
-            .update({ status: "COMPLETED", updated_at: nowIso })
-            .eq("meeting_id", payload.meeting_id)
-            .in("status", ["CHECKED_IN", "COMPLETED"]);
-
-          await supabase
-            .from("attendance_records")
-            .update({ status: "ABSENT", updated_at: nowIso })
-            .eq("meeting_id", payload.meeting_id)
-            .in("status", ["INVITED", "PENDING", "WAITING"]);
-
-          const { data: userData } = await supabase.auth.getUser();
-          await supabase.rpc("rpc_complete_meeting", {
-            p_meeting_id: payload.meeting_id,
-            p_summary: meetingSummary,
-            p_decisions: [],
-            p_action_items: [],
-            p_actor_id: userData?.user?.id || null,
-          });
-        }
-      }
 
       const baseRow: Record<string, unknown> = {
         group_id: payload.group_id,
@@ -304,7 +259,117 @@ export const DiscussionReportService = {
         };
       }
 
-      return { data: insertRes.data as DiscussionReportRecord };
+      let savedReport = insertRes.data as DiscussionReportRecord;
+
+      if (payload.meeting_id) {
+        const finalizeArgs = {
+          p_meeting_id: payload.meeting_id,
+          p_lat: safeSubmitLat,
+          p_lon: safeSubmitLon,
+          p_accuracy: payload.submit_accuracy ?? null,
+          p_summary: meetingSummary,
+        };
+
+        let { data: rpcFinal, error: finalizeErr } = await supabase.rpc(
+          "rpc_finalize_meeting_submit_check",
+          {
+            ...finalizeArgs,
+            p_report_id: savedReport.id,
+          },
+        );
+
+        if (
+          finalizeErr &&
+          /Could not find the function|p_report_id/i.test(finalizeErr.message)
+        ) {
+          const retryFiveArg = await supabase.rpc(
+            "rpc_finalize_meeting_submit_check",
+            finalizeArgs,
+          );
+          rpcFinal = retryFiveArg.data;
+          finalizeErr = retryFiveArg.error;
+        }
+
+        if (!finalizeErr && rpcFinal && typeof rpcFinal === "object") {
+          const r = rpcFinal as Record<string, unknown>;
+          if (r.success) {
+            savedReport = {
+              ...savedReport,
+              meeting_started_at:
+                (r.meeting_started_at as string) ??
+                savedReport.meeting_started_at,
+              report_submitted_at:
+                (r.report_submitted_at as string) ??
+                savedReport.report_submitted_at,
+              duration_seconds:
+                (r.duration_seconds as number) ?? savedReport.duration_seconds,
+              start_latitude:
+                (r.start_latitude as number | null) ??
+                savedReport.start_latitude,
+              start_longitude:
+                (r.start_longitude as number | null) ??
+                savedReport.start_longitude,
+              start_distance_meters:
+                (r.start_distance_meters as number | null) ??
+                savedReport.start_distance_meters,
+              start_location_status:
+                (r.start_location_status as string) ??
+                savedReport.start_location_status,
+              submit_latitude:
+                (r.submit_latitude as number | null) ??
+                savedReport.submit_latitude,
+              submit_longitude:
+                (r.submit_longitude as number | null) ??
+                savedReport.submit_longitude,
+              submit_distance_meters:
+                (r.submit_distance_meters as number | null) ??
+                savedReport.submit_distance_meters,
+              submit_location_status:
+                (r.submit_location_status as string) ??
+                savedReport.submit_location_status,
+              location_flag_status:
+                (r.location_flag_status as string) ??
+                savedReport.location_flag_status,
+            };
+          }
+        } else if (
+          finalizeErr &&
+          /Could not find the function/i.test(finalizeErr.message)
+        ) {
+          // Graceful client-side completion fallback if migration isn't applied yet
+          await supabase
+            .from("meetings")
+            .update({
+              status: "COMPLETED",
+              actual_end_at: nowIso,
+              updated_at: nowIso,
+            })
+            .eq("id", payload.meeting_id);
+
+          await supabase
+            .from("attendance_records")
+            .update({ status: "COMPLETED", updated_at: nowIso })
+            .eq("meeting_id", payload.meeting_id)
+            .in("status", ["CHECKED_IN", "COMPLETED"]);
+
+          await supabase
+            .from("attendance_records")
+            .update({ status: "ABSENT", updated_at: nowIso })
+            .eq("meeting_id", payload.meeting_id)
+            .in("status", ["INVITED", "PENDING", "WAITING"]);
+
+          const { data: userData } = await supabase.auth.getUser();
+          await supabase.rpc("rpc_complete_meeting", {
+            p_meeting_id: payload.meeting_id,
+            p_summary: meetingSummary,
+            p_decisions: [],
+            p_action_items: [],
+            p_actor_id: userData?.user?.id || null,
+          });
+        }
+      }
+
+      return { data: savedReport };
     } catch (err) {
       return {
         error:

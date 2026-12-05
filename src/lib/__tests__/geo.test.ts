@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   calculateDistanceMeters,
   cleanDisplayLocation,
+  computeCombinedLocationFlag,
   evaluateLocationAgainstVenue,
   formatElapsedDuration,
+  resolveMeetingStartTelemetry,
 } from "../geo";
 
 describe("Geo and venue helpers", () => {
@@ -65,6 +67,34 @@ describe("Geo and venue helpers", () => {
         source: "gps",
       }).status,
     ).toBe("OUT_OF_RANGE");
+  });
+
+  it("combines start and submit flags prioritizing OUT_OF_RANGE > GPS_UNAVAILABLE > UNREGISTERED > VERIFIED", () => {
+    expect(computeCombinedLocationFlag("VERIFIED", "VERIFIED")).toBe("VERIFIED");
+    expect(computeCombinedLocationFlag("VERIFIED", "OUT_OF_RANGE")).toBe("OUT_OF_RANGE");
+    expect(computeCombinedLocationFlag("GPS_UNAVAILABLE", "OUT_OF_RANGE")).toBe("OUT_OF_RANGE");
+    expect(computeCombinedLocationFlag("VERIFIED", "GPS_UNAVAILABLE")).toBe("GPS_UNAVAILABLE");
+    expect(computeCombinedLocationFlag("UNREGISTERED", "VERIFIED")).toBe("UNREGISTERED");
+  });
+
+  it("does not compare registered venue coordinates against themselves when start_location_latitude is null", () => {
+    const res = resolveMeetingStartTelemetry({
+      group: {
+        registered_latitude: 9.0222,
+        registered_longitude: 38.7468,
+        registered_radius_meters: 120,
+      },
+      meeting: {
+        latitude: 9.0222,
+        longitude: 38.7468,
+        start_location_latitude: null,
+        start_location_longitude: null,
+        start_location_status: "GPS_UNAVAILABLE",
+      },
+    });
+    expect(res.startLatitude).toBeNull();
+    expect(res.startLongitude).toBeNull();
+    expect(res.startLocationStatus).toBe("GPS_UNAVAILABLE");
   });
 
   it("formats elapsed seconds as HH:MM:SS", () => {

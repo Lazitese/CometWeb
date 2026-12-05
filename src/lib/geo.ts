@@ -125,6 +125,75 @@ export function evaluateLocationAgainstVenue(params: {
 }
 
 /**
+ * Combines start-of-meeting and report-submit venue check statuses into a single flag.
+ */
+export function computeCombinedLocationFlag(
+  startStatus?: LocationCheckStatus | string | null,
+  submitStatus?: LocationCheckStatus | string | null,
+): LocationCheckStatus {
+  const s1 = startStatus || "UNREGISTERED";
+  const s2 = submitStatus || "UNREGISTERED";
+  if (s1 === "OUT_OF_RANGE" || s2 === "OUT_OF_RANGE") return "OUT_OF_RANGE";
+  if (s1 === "GPS_UNAVAILABLE" || s2 === "GPS_UNAVAILABLE") {
+    return "GPS_UNAVAILABLE";
+  }
+  if (s1 === "UNREGISTERED" || s2 === "UNREGISTERED") return "UNREGISTERED";
+  return "VERIFIED";
+}
+
+/**
+ * Resolves a meeting's start GPS telemetry without comparing registered venue coords to themselves.
+ */
+export function resolveMeetingStartTelemetry(params: {
+  group?: {
+    registered_latitude?: number | null;
+    registered_longitude?: number | null;
+    registered_radius_meters?: number | null;
+  } | null;
+  meeting: {
+    latitude?: number | null;
+    longitude?: number | null;
+    start_location_latitude?: number | null;
+    start_location_longitude?: number | null;
+    start_location_distance_meters?: number | null;
+    start_location_status?: LocationCheckStatus | string | null;
+  };
+}): {
+  startLatitude: number | null;
+  startLongitude: number | null;
+  startDistanceMeters: number | null;
+  startLocationStatus: LocationCheckStatus | string;
+} {
+  const startLat =
+    params.meeting.start_location_latitude ??
+    (params.group?.registered_latitude == null
+      ? (params.meeting.latitude ?? null)
+      : null);
+  const startLon =
+    params.meeting.start_location_longitude ??
+    (params.group?.registered_longitude == null
+      ? (params.meeting.longitude ?? null)
+      : null);
+
+  const evaluated = evaluateLocationAgainstVenue({
+    registeredLat: params.group?.registered_latitude,
+    registeredLon: params.group?.registered_longitude,
+    registeredRadiusMeters: params.group?.registered_radius_meters,
+    actualLat: startLat,
+    actualLon: startLon,
+  });
+
+  return {
+    startLatitude: startLat,
+    startLongitude: startLon,
+    startDistanceMeters:
+      params.meeting.start_location_distance_meters ?? evaluated.distanceMeters,
+    startLocationStatus:
+      params.meeting.start_location_status || evaluated.status,
+  };
+}
+
+/**
  * Formats elapsed meeting seconds as HH:MM:SS.
  */
 export function formatElapsedDuration(totalSeconds: number): string {

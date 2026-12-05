@@ -11,7 +11,7 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
-import { LeaderService } from "@/services/leaderService";
+import { LeaderService, type LeaderMeeting } from "@/services/leaderService";
 import type { DiscussionTopic } from "@/services/reportService";
 import {
   evaluateLocationAgainstVenue,
@@ -22,7 +22,8 @@ import { TopicDocumentModal } from "@/components/leader/TopicDocumentModal";
 
 interface StartMeetingModalProps {
   open: boolean;
-  topic: DiscussionTopic | null;
+  topic?: DiscussionTopic | null;
+  draftMeeting?: LeaderMeeting | null;
   onClose: () => void;
   onStarted: () => void;
 }
@@ -37,6 +38,7 @@ interface CapturedCoords {
 export function StartMeetingModal({
   open,
   topic,
+  draftMeeting,
   onClose,
   onStarted,
 }: StartMeetingModalProps) {
@@ -51,9 +53,10 @@ export function StartMeetingModal({
   const [docOpen, setDocOpen] = useState(false);
 
   const isAm = locale === "am";
+  const activeItem = draftMeeting || topic;
 
   useEffect(() => {
-    if (!open || !topic || !currentGroup) return;
+    if (!open || !activeItem || !currentGroup) return;
 
     setDetectingLoc(true);
     getBrowserCoordinates({ allowLowAccuracyFallback: true })
@@ -72,9 +75,16 @@ export function StartMeetingModal({
         );
       })
       .finally(() => setDetectingLoc(false));
-  }, [open, topic, currentGroup]);
+  }, [open, activeItem, currentGroup]);
 
-  if (!open || !topic) return null;
+  if (!open || !activeItem) return null;
+
+  const displayTitle = draftMeeting?.title || topic?.title || "";
+  const displayAgenda = draftMeeting?.agenda ?? topic?.description ?? "";
+  const displayDocUrl = draftMeeting?.document_url ?? topic?.document_url ?? null;
+  const displayDocName = draftMeeting?.document_name ?? topic?.document_name ?? null;
+  const displayDocMime =
+    draftMeeting?.document_mime_type ?? topic?.document_mime_type ?? null;
 
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,21 +96,32 @@ export function StartMeetingModal({
         coords ||
         (await getBrowserCoordinates({ allowLowAccuracyFallback: true }));
 
-      const res = await LeaderService.startMeeting({
-        groupId: currentGroup.id,
-        leaderId: member.id,
-        title: topic.title,
-        agenda: topic.description || "የሳምንቱ አጀንዳ እና የመገኘት ማረጋገጫ",
-        latitude: liveCoords.latitude,
-        longitude: liveCoords.longitude,
-        accuracy: liveCoords.accuracy,
-        source: liveCoords.source,
-        registeredLat: currentGroup.registered_latitude,
-        registeredLon: currentGroup.registered_longitude,
-        registeredRadiusMeters: currentGroup.registered_radius_meters,
-        meetingType: "SCHEDULED",
-        topicId: topic.id,
-      });
+      const res = draftMeeting
+        ? await LeaderService.activateDraftMeeting({
+            meetingId: draftMeeting.id,
+            latitude: liveCoords.latitude,
+            longitude: liveCoords.longitude,
+            accuracy: liveCoords.accuracy,
+            source: liveCoords.source,
+            registeredLat: currentGroup.registered_latitude,
+            registeredLon: currentGroup.registered_longitude,
+            registeredRadiusMeters: currentGroup.registered_radius_meters,
+          })
+        : await LeaderService.startMeeting({
+            groupId: currentGroup.id,
+            leaderId: member.id,
+            title: displayTitle,
+            agenda: displayAgenda || "የሳምንቱ አጀንዳ እና የመገኘት ማረጋገጫ",
+            latitude: liveCoords.latitude,
+            longitude: liveCoords.longitude,
+            accuracy: liveCoords.accuracy,
+            source: liveCoords.source,
+            registeredLat: currentGroup.registered_latitude,
+            registeredLon: currentGroup.registered_longitude,
+            registeredRadiusMeters: currentGroup.registered_radius_meters,
+            meetingType: "SCHEDULED",
+            topicId: topic?.id,
+          });
 
       if (res.error) {
         toast.error(res.error);
@@ -179,22 +200,22 @@ export function StartMeetingModal({
                   {isAm ? "የውይይት ርዕስ" : "Official Topic"}
                 </div>
                 <div className="text-sm font-medium text-slate-900">
-                  {topic.title}
+                  {displayTitle}
                 </div>
               </div>
 
-              {topic.description && (
+              {displayAgenda && (
                 <div>
                   <div className="text-xs text-slate-500 mb-1">
                     {isAm ? "አጀንዳ ነጥቦች" : "Agenda Notes"}
                   </div>
                   <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
-                    {topic.description}
+                    {displayAgenda}
                   </p>
                 </div>
               )}
 
-              {topic.document_url && (
+              {displayDocUrl && (
                 <button
                   type="button"
                   onClick={() => setDocOpen(true)}
@@ -203,7 +224,7 @@ export function StartMeetingModal({
                   <span className="flex items-center gap-2 min-w-0">
                     <FileText size={16} weight="fill" className="shrink-0" />
                     <span className="truncate">
-                      {topic.document_name ||
+                      {displayDocName ||
                         (isAm ? "የስብሰባው ሰነድ" : "Briefing document")}
                     </span>
                   </span>
@@ -318,12 +339,12 @@ export function StartMeetingModal({
 
       <TopicDocumentModal
         doc={
-          docOpen && topic.document_url
+          docOpen && displayDocUrl
             ? {
-                title: topic.title,
-                documentUrl: topic.document_url,
-                documentName: topic.document_name,
-                documentMimeType: topic.document_mime_type,
+                title: displayTitle,
+                documentUrl: displayDocUrl,
+                documentName: displayDocName,
+                documentMimeType: displayDocMime,
               }
             : null
         }

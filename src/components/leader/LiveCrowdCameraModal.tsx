@@ -53,6 +53,7 @@ export function LiveCrowdCameraModal({
   const [facingMode, setFacingMode] = useState<"environment" | "user">(
     "environment",
   );
+  const [retryTick, setRetryTick] = useState(0);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [modelsReady, setModelsReady] = useState(false);
   const [liveDetection, setLiveDetection] =
@@ -136,6 +137,17 @@ export function LiveCrowdCameraModal({
     };
   }, [open, uploading, stopCamera, onClose]);
 
+  // Reset stale capture state each time modal opens
+  useEffect(() => {
+    if (!open) return;
+    setCapturedDataUrl(null);
+    setCapturedBlob(null);
+    setCapturedMatch(null);
+    setCapturedDetection(null);
+    setLiveDetection(null);
+    setCameraError(null);
+  }, [open]);
+
   // Start live WebRTC stream
   useEffect(() => {
     if (!open || capturedDataUrl) {
@@ -187,7 +199,7 @@ export function LiveCrowdCameraModal({
       cancelled = true;
       stopCamera();
     };
-  }, [open, facingMode, capturedDataUrl, stopCamera]);
+  }, [open, facingMode, retryTick, capturedDataUrl, stopCamera]);
 
   // Continuous live frame face-only detection preview
   useEffect(() => {
@@ -422,7 +434,7 @@ export function LiveCrowdCameraModal({
             <p className="text-sm font-medium">{cameraError}</p>
             <button
               type="button"
-              onClick={() => setFacingMode((m) => m)}
+              onClick={() => setRetryTick((t) => t + 1)}
               className="h-10 px-5 rounded-lg bg-[#0077BE] hover:bg-[#005F99] text-xs font-medium transition-colors"
             >
               እንደገና ሞክር

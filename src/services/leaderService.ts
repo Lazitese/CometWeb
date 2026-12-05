@@ -19,6 +19,8 @@ export interface LeaderMeeting {
   location_name?: string;
   agenda?: string;
   group_id: string;
+  start_location_latitude?: number | null;
+  start_location_longitude?: number | null;
   start_location_distance_meters?: number | null;
   start_location_status?: LocationCheckStatus | string | null;
   start_location_accuracy?: number | null;
@@ -174,6 +176,7 @@ export const LeaderService = {
       const effectiveRadius =
         params.registeredRadiusMeters || DEFAULT_VENUE_RADIUS_METERS;
 
+      const isFallbackSource = params.source === "fallback";
       const baseRpcArgs = {
         p_occurrence_id: params.occurrenceId || null,
         p_group_id: params.groupId,
@@ -181,22 +184,22 @@ export const LeaderService = {
         p_meeting_type: params.meetingType || "SCHEDULED",
         p_title: params.title,
         p_agenda: params.agenda || null,
-        p_lat: params.latitude ?? null,
-        p_lon: params.longitude ?? null,
+        p_lat: isFallbackSource ? null : (params.latitude ?? null),
+        p_lon: isFallbackSource ? null : (params.longitude ?? null),
         p_radius: effectiveRadius,
         p_actor_id: authUserId,
         p_location_name: params.locationName || null,
       };
 
-      let { data, error } = await supabase.rpc("rpc_start_meeting", {
+      let { data, error } = await supabase.rpc("rpc_start_meeting_v2", {
         ...baseRpcArgs,
         p_accuracy: params.accuracy ?? null,
       });
 
-      // Fallback cleanly to the 11-arg overload if DB migration hasn't been applied yet
+      // Fallback cleanly to the 11-arg overload if v2 hasn't been applied yet
       if (
         error &&
-        /Could not find the function|p_accuracy/i.test(error.message)
+        /Could not find the function|rpc_start_meeting_v2/i.test(error.message)
       ) {
         const fallback = await supabase.rpc("rpc_start_meeting", baseRpcArgs);
         data = fallback.data;
@@ -223,6 +226,69 @@ export const LeaderService = {
     } catch (err: unknown) {
       return {
         error: err instanceof Error ? err.message : "Failed to start meeting",
+      };
+    }
+  },
+
+  async activateDraftMeeting(params: {
+    meetingId: string;
+    latitude?: number;
+    longitude?: number;
+    accuracy?: number;
+    source?: "gps" | "wifi" | "fallback";
+    registeredLat?: number | null;
+    registeredLon?: number | null;
+    registeredRadiusMeters?: number | null;
+  }): Promise<{
+    meetingId?: string;
+    startLocationStatus?: LocationCheckStatus;
+    startDistanceMeters?: number | null;
+    error?: string;
+  }> {
+    try {
+      const venueEval = evaluateLocationAgainstVenue({
+        registeredLat: params.registeredLat,
+        registeredLon: params.registeredLon,
+        registeredRadiusMeters: params.registeredRadiusMeters,
+        actualLat: params.latitude,
+        actualLon: params.longitude,
+        actualAccuracy: params.accuracy,
+        source: params.source,
+      });
+
+      const isFallbackSource = params.source === "fallback";
+      const { data, error } = await supabase.rpc("rpc_activate_draft_meeting", {
+        p_meeting_id: params.meetingId,
+        p_lat: isFallbackSource ? null : (params.latitude ?? null),
+        p_lon: isFallbackSource ? null : (params.longitude ?? null),
+        p_accuracy: params.accuracy ?? null,
+      });
+
+      if (error) return { error: error.message };
+      const res = data as {
+        success?: boolean;
+        meeting_id?: string;
+        start_location_status?: LocationCheckStatus;
+        start_distance_meters?: number | null;
+        error?: string;
+      } | null;
+
+      if (res && res.success === false) {
+        return { error: res.error || "Failed to start scheduled meeting" };
+      }
+
+      return {
+        meetingId: res?.meeting_id || params.meetingId,
+        startLocationStatus: res?.start_location_status || venueEval.status,
+        startDistanceMeters:
+          res?.start_distance_meters ?? venueEval.distanceMeters,
+      };
+    } catch (err: unknown) {
+      return {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Failed to start scheduled meeting",
       };
     }
   },

@@ -157,8 +157,10 @@ export function DiscussionReportModal({
           setSelectedTopicId(matched.id);
           setAgendaTopic(matched.title);
         } else {
-          setSelectedTopicId(res[0].id);
+          setSelectedTopicId(initialData.topicId || null);
         }
+      } else {
+        setSelectedTopicId(initialData.topicId || null);
       }
     });
   }, [open, initialData]);
@@ -248,8 +250,14 @@ export function DiscussionReportModal({
       start_longitude: initialData.startLongitude ?? null,
       start_distance_meters: initialData.startDistanceMeters ?? null,
       start_location_status: initialData.startLocationStatus ?? null,
-      submit_latitude: freshCoords?.latitude ?? null,
-      submit_longitude: freshCoords?.longitude ?? null,
+      submit_latitude:
+        freshCoords && freshCoords.source !== "fallback"
+          ? freshCoords.latitude
+          : null,
+      submit_longitude:
+        freshCoords && freshCoords.source !== "fallback"
+          ? freshCoords.longitude
+          : null,
       submit_accuracy: freshCoords?.accuracy ?? null,
       submit_location_source: freshCoords?.source,
       submit_distance_meters: freshEval.distanceMeters,
