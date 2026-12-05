@@ -12,7 +12,10 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
-import { cleanDisplayLocation, getPreciseLocation } from "@/lib/geo";
+import {
+  evaluateLocationAgainstVenue,
+  getBrowserCoordinates,
+} from "@/lib/geo";
 import { ProsperityHeaderCard } from "@/components/common/ProsperityHeaderCard";
 import { LeaderService, type LeaderMeeting } from "@/services/leaderService";
 import {
@@ -27,6 +30,7 @@ import {
   TopicDocumentModal,
   type TopicDocumentPreview,
 } from "@/components/leader/TopicDocumentModal";
+import { MeetingElapsedTimer } from "@/components/leader/MeetingElapsedTimer";
 
 export function LeaderMeetingsPage() {
   const navigate = useNavigate();
@@ -153,8 +157,8 @@ export function LeaderMeetingsPage() {
     }
 
     setStartingId(topic.id);
-    const loc = await getPreciseLocation({
-      defaultWoreda: currentGroup.woreda || "",
+    const coords = await getBrowserCoordinates({
+      allowLowAccuracyFallback: true,
     });
     const res = await LeaderService.startMeeting({
       groupId: currentGroup.id,
@@ -162,9 +166,13 @@ export function LeaderMeetingsPage() {
       title: topic.title,
       agenda: topic.description,
       meetingType: "SCHEDULED",
-      latitude: loc.latitude,
-      longitude: loc.longitude,
-      locationName: loc.locationName,
+      latitude: coords.latitude,
+      longitude: coords.longitude,
+      accuracy: coords.accuracy,
+      source: coords.source,
+      registeredLat: currentGroup.registered_latitude,
+      registeredLon: currentGroup.registered_longitude,
+      registeredRadiusMeters: currentGroup.registered_radius_meters,
       topicId: topic.id,
     });
     setStartingId(null);
@@ -172,11 +180,19 @@ export function LeaderMeetingsPage() {
     if (res.error) {
       toast.error(res.error);
     } else {
-      toast.success(
-        isAm
-          ? `"${topic.title}" ስብሰባ በተሳካ ሁኔታ ተጀምሯል!`
-          : `"${topic.title}" started!`,
-      );
+      if (res.startLocationStatus === "OUT_OF_RANGE") {
+        toast.warning(
+          isAm
+            ? `"${topic.title}" ተጀምሯል (ከተመዘገበው ቦታ ${res.startDistanceMeters ?? ""}ሜ ርቀው ስለሆነ Flag ተደርጓል)።`
+            : `"${topic.title}" started (flagged: ${res.startDistanceMeters ?? ""}m away).`,
+        );
+      } else {
+        toast.success(
+          isAm
+            ? `"${topic.title}" ስብሰባ በተሳካ ሁኔታ ተጀምሯል — ሰዓት ቆጠራ ጀምሯል!`
+            : `"${topic.title}" started — timer running!`,
+        );
+      }
       await refresh();
       setFilter("ACTIVE");
     }
@@ -200,6 +216,14 @@ export function LeaderMeetingsPage() {
     const total = totalRes.count || 0;
     const verified = verifiedRes.count || 0;
 
+    const startEval = evaluateLocationAgainstVenue({
+      registeredLat: currentGroup.registered_latitude,
+      registeredLon: currentGroup.registered_longitude,
+      registeredRadiusMeters: currentGroup.registered_radius_meters,
+      actualLat: m.latitude,
+      actualLon: m.longitude,
+    });
+
     setReportInitialData({
       groupId: currentGroup.id,
       groupName: currentGroup.name,
@@ -207,6 +231,16 @@ export function LeaderMeetingsPage() {
       meetingId: m.id,
       meetingTitle: m.title,
       meetingAgenda: m.agenda,
+      topicId: m.topic_id || undefined,
+      meetingStartedAt: m.actual_start_at || null,
+      registeredLat: currentGroup.registered_latitude,
+      registeredLon: currentGroup.registered_longitude,
+      registeredRadiusMeters: currentGroup.registered_radius_meters,
+      startLatitude: m.latitude ?? null,
+      startLongitude: m.longitude ?? null,
+      startDistanceMeters:
+        m.start_location_distance_meters ?? startEval.distanceMeters,
+      startLocationStatus: m.start_location_status || startEval.status,
       leaderName: profile?.full_name || member?.full_name || "የቤተሰብ ሰብሳቢ",
       totalMembers: total,
       verifiedCount: verified,
@@ -392,11 +426,31 @@ export function LeaderMeetingsPage() {
                       <h3 className="text-base font-medium text-slate-900 font-heading">
                         {m.title}
                       </h3>
-                      {m.location_name && (
-                        <div className="text-xs text-slate-500">
-                          {cleanDisplayLocation(m.location_name)}
-                        </div>
-                      )}
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        {m.actual_start_at && (
+                          <MeetingElapsedTimer
+                            startedAt={m.actual_start_at}
+                            className="px-2.5 py-1 rounded-md bg-[#E8F4FC] text-[#005894] font-medium"
+                          />
+                        )}
+                        {m.start_location_status && (
+                          <span
+                            className={`px-2 py-0.5 rounded-md font-medium ${
+                              m.start_location_status === "VERIFIED"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-amber-50 text-[#B87D0B]"
+                            }`}
+                          >
+                            {m.start_location_status === "VERIFIED"
+                              ? isAm
+                                ? "ቦታ ተረጋግጧል"
+                                : "Venue verified"
+                              : isAm
+                                ? "ቦታ Flag"
+                                : "Venue flagged"}
+                          </span>
+                        )}
+                      </div>
                       {mDoc && (
                         <button
                           type="button"

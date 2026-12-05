@@ -46,6 +46,21 @@ const geocodeGridCache = new Map<
   { subcity: string; woreda: string; kebele: string; city: string }
 >();
 
+export const DEFAULT_VENUE_RADIUS_METERS = 120;
+export const MAX_REGISTER_GPS_ACCURACY_METERS = 150;
+
+export type LocationCheckStatus =
+  | "VERIFIED"
+  | "OUT_OF_RANGE"
+  | "GPS_UNAVAILABLE"
+  | "UNREGISTERED";
+
+export interface VenueDistanceEvaluation {
+  status: LocationCheckStatus;
+  distanceMeters: number | null;
+  radiusMeters: number;
+}
+
 export function calculateDistanceMeters(
   lat1: number,
   lon1: number,
@@ -64,6 +79,64 @@ export function calculateDistanceMeters(
       Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
+}
+
+/**
+ * Evaluates a live GPS reading against a family group's registered permanent venue.
+ */
+export function evaluateLocationAgainstVenue(params: {
+  registeredLat?: number | null;
+  registeredLon?: number | null;
+  registeredRadiusMeters?: number | null;
+  actualLat?: number | null;
+  actualLon?: number | null;
+  actualAccuracy?: number | null;
+  source?: "gps" | "wifi" | "fallback";
+}): VenueDistanceEvaluation {
+  const radiusMeters = params.registeredRadiusMeters || DEFAULT_VENUE_RADIUS_METERS;
+  if (params.registeredLat == null || params.registeredLon == null) {
+    return { status: "UNREGISTERED", distanceMeters: null, radiusMeters };
+  }
+
+  if (
+    params.source === "fallback" ||
+    params.actualLat == null ||
+    params.actualLon == null ||
+    (params.actualAccuracy != null && params.actualAccuracy >= 5000)
+  ) {
+    return { status: "GPS_UNAVAILABLE", distanceMeters: null, radiusMeters };
+  }
+
+  const dist =
+    Math.round(
+      calculateDistanceMeters(
+        params.registeredLat,
+        params.registeredLon,
+        params.actualLat,
+        params.actualLon,
+      ) * 10,
+    ) / 10;
+
+  return {
+    status: dist <= radiusMeters ? "VERIFIED" : "OUT_OF_RANGE",
+    distanceMeters: dist,
+    radiusMeters,
+  };
+}
+
+/**
+ * Formats elapsed meeting seconds as HH:MM:SS.
+ */
+export function formatElapsedDuration(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(safe / 3600)
+    .toString()
+    .padStart(2, "0");
+  const m = Math.floor((safe % 3600) / 60)
+    .toString()
+    .padStart(2, "0");
+  const s = (safe % 60).toString().padStart(2, "0");
+  return `${h}:${m}:${s}`;
 }
 
 export function cleanDisplayLocation(

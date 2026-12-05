@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   Camera,
   CheckCircle,
+  Compass,
   FloppyDisk,
   SealCheck,
   ShieldCheck,
@@ -16,6 +17,13 @@ import {
   type DiscussionReportRecord,
   type DiscussionTopic,
 } from "@/services/reportService";
+import {
+  evaluateLocationAgainstVenue,
+  formatElapsedDuration,
+  getBrowserCoordinates,
+  type VenueDistanceEvaluation,
+} from "@/lib/geo";
+import { MeetingElapsedTimer } from "@/components/leader/MeetingElapsedTimer";
 
 export interface DiscussionReportInitialData {
   groupId: string;
@@ -25,6 +33,14 @@ export interface DiscussionReportInitialData {
   meetingTitle?: string;
   meetingAgenda?: string;
   topicId?: string;
+  meetingStartedAt?: string | null;
+  registeredLat?: number | null;
+  registeredLon?: number | null;
+  registeredRadiusMeters?: number | null;
+  startLatitude?: number | null;
+  startLongitude?: number | null;
+  startDistanceMeters?: number | null;
+  startLocationStatus?: string | null;
   leaderName: string;
   totalMembers: number;
   verifiedCount: number;
@@ -49,6 +65,16 @@ export function DiscussionReportModal({
   const [submitting, setSubmitting] = useState(false);
   const [submittedReport, setSubmittedReport] =
     useState<DiscussionReportRecord | null>(null);
+
+  const [submitCoords, setSubmitCoords] = useState<{
+    latitude: number;
+    longitude: number;
+    accuracy: number;
+    source: "gps" | "wifi" | "fallback";
+  } | null>(null);
+  const [submitVenueEval, setSubmitVenueEval] =
+    useState<VenueDistanceEvaluation | null>(null);
+  const [checkingSubmitLoc, setCheckingSubmitLoc] = useState(false);
 
   const [topics, setTopics] = useState<DiscussionTopic[]>([]);
   const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
@@ -98,6 +124,26 @@ export function DiscussionReportModal({
     setDiscussedFemaleCount(verified);
     setNotDiscussedFemaleCount(Math.max(0, total - verified));
 
+    if (!initialData.existingReport) {
+      setCheckingSubmitLoc(true);
+      getBrowserCoordinates({ allowLowAccuracyFallback: true })
+        .then((coords) => {
+          setSubmitCoords(coords);
+          setSubmitVenueEval(
+            evaluateLocationAgainstVenue({
+              registeredLat: initialData.registeredLat,
+              registeredLon: initialData.registeredLon,
+              registeredRadiusMeters: initialData.registeredRadiusMeters,
+              actualLat: coords.latitude,
+              actualLon: coords.longitude,
+              actualAccuracy: coords.accuracy,
+              source: coords.source,
+            }),
+          );
+        })
+        .finally(() => setCheckingSubmitLoc(false));
+    }
+
     DiscussionReportService.getActiveTopics().then((res) => {
       setTopics(res);
       if (res.length > 0) {
@@ -133,6 +179,22 @@ export function DiscussionReportModal({
     }
 
     setSubmitting(true);
+    // Perform live location check right at report submission time
+    const freshCoords =
+      (await getBrowserCoordinates({ allowLowAccuracyFallback: true })) ||
+      submitCoords;
+    const freshEval = evaluateLocationAgainstVenue({
+      registeredLat: initialData.registeredLat,
+      registeredLon: initialData.registeredLon,
+      registeredRadiusMeters: initialData.registeredRadiusMeters,
+      actualLat: freshCoords?.latitude,
+      actualLon: freshCoords?.longitude,
+      actualAccuracy: freshCoords?.accuracy,
+      source: freshCoords?.source,
+    });
+    setSubmitCoords(freshCoords);
+    setSubmitVenueEval(freshEval);
+
     const res = await DiscussionReportService.submitReport({
       group_id: initialData.groupId,
       meeting_id: initialData.meetingId || null,
@@ -178,6 +240,20 @@ export function DiscussionReportModal({
       headcount_match_status: liveProof?.matchStatus ?? "NOT_CAPTURED",
       headcount_captured_at: liveProof?.capturedAt ?? null,
       headcount_metadata: liveProof?.metadata ?? null,
+      meeting_started_at: initialData.meetingStartedAt ?? null,
+      registered_latitude: initialData.registeredLat ?? null,
+      registered_longitude: initialData.registeredLon ?? null,
+      registered_radius_meters: initialData.registeredRadiusMeters ?? null,
+      start_latitude: initialData.startLatitude ?? null,
+      start_longitude: initialData.startLongitude ?? null,
+      start_distance_meters: initialData.startDistanceMeters ?? null,
+      start_location_status: initialData.startLocationStatus ?? null,
+      submit_latitude: freshCoords?.latitude ?? null,
+      submit_longitude: freshCoords?.longitude ?? null,
+      submit_accuracy: freshCoords?.accuracy ?? null,
+      submit_location_source: freshCoords?.source,
+      submit_distance_meters: freshEval.distanceMeters,
+      submit_location_status: freshEval.status,
     });
     setSubmitting(false);
 
@@ -186,7 +262,13 @@ export function DiscussionReportModal({
       return;
     }
     if (res.data) {
-      toast.success("ሪፖርቱ በተሳካ ሁኔታ ለአስተዳዳሪው ተልኳል!");
+      if (freshEval.status === "OUT_OF_RANGE") {
+        toast.warning(
+          `ሪፖርቱ ተልኳል — ነገር ግን ከተመዘገበው ቦታ (${freshEval.distanceMeters}ሜ) ስለሚርቅ ለአስተዳዳሪ Flag ተደርጓል።`,
+        );
+      } else {
+        toast.success("ሪፖርቱ በተሳካ ሁኔታ ተልኮ የስብሰባ ሰዓት ተመዝግቧል!");
+      }
       setSubmittedReport(res.data);
       onSubmitted?.(res.data);
     }
@@ -195,10 +277,18 @@ export function DiscussionReportModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#005894]/55 backdrop-blur-[2px] p-0 sm:p-4">
       <div className="bg-white rounded-t-2xl sm:rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-xl border border-slate-900/[0.08] animate-sheet-rise">
-        <div className="bg-[#005894] text-white px-5 py-4 flex items-center justify-between gap-4 shrink-0">
-          <h3 className="text-base sm:text-lg font-medium font-heading">
-            የቤተሰብ ውይይት ሪፖርት ማቅረቢያ ቢጋር
-          </h3>
+        <div className="bg-[#005894] text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+            <h3 className="text-base sm:text-lg font-medium font-heading truncate">
+              የቤተሰብ ውይይት ሪፖርት ማቅረቢያ ቢጋር
+            </h3>
+            {!submittedReport && initialData.meetingStartedAt && (
+              <MeetingElapsedTimer
+                startedAt={initialData.meetingStartedAt}
+                className="px-2.5 py-1 rounded-lg bg-white/15 border border-white/20 text-xs text-white"
+              />
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}
@@ -218,7 +308,7 @@ export function DiscussionReportModal({
                 ሪፖርቱ በተሳካ ሁኔታ ተረክቧል
               </h4>
               <p className="text-xs sm:text-sm text-slate-600">
-                የውይይት ሪፖርቱ እና የቀጥታ ካሜራ ማረጋገጫው በቀጥታ ወደ አስተዳዳሪው ቋት ገብቷል።
+                የውይይት ሪፖርቱ፣ የስብሰባው ቆይታ ሰዓት እና የቦታ ማረጋገጫው ወደ አስተዳዳሪው ቋት ገብቷል።
               </p>
 
               <div className="bg-slate-50 rounded-xl border border-slate-200/90 p-4 text-left space-y-2 text-xs tabular-nums">
@@ -235,9 +325,35 @@ export function DiscussionReportModal({
                     {submittedReport.members_female_count}
                   </span>
                 </div>
+                {submittedReport.duration_seconds != null && (
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">ጠቅላላ የስብሰባ ቆይታ</span>
+                    <span className="font-mono font-semibold text-[#005894]">
+                      {formatElapsedDuration(submittedReport.duration_seconds)}
+                    </span>
+                  </div>
+                )}
+                {submittedReport.location_flag_status && (
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">የቦታ ማረጋገጫ (መጀመሪያ & መጨረሻ)</span>
+                    <span
+                      className={`font-semibold ${
+                        submittedReport.location_flag_status === "VERIFIED"
+                          ? "text-emerald-700"
+                          : "text-[#B87D0B]"
+                      }`}
+                    >
+                      {submittedReport.location_flag_status === "VERIFIED"
+                        ? "ተረጋግጧል"
+                        : submittedReport.location_flag_status === "OUT_OF_RANGE"
+                          ? "ከክልል ውጪ (Flagged)"
+                          : "ጂፒኤስ/ቦታ አልተሟላም"}
+                    </span>
+                  </div>
+                )}
                 {submittedReport.detected_headcount != null && (
                   <div className="flex justify-between gap-2">
-                    <span className="text-slate-500">የቀጥታ ካሜራ AI ቆጠራ</span>
+                    <span className="text-slate-500">የቀጥታ ካሜራ የፊት ቆጠራ</span>
                     <span className="font-semibold text-[#005894]">
                       {submittedReport.detected_headcount} (
                       {submittedReport.headcount_match_status === "MATCHED"
@@ -260,6 +376,35 @@ export function DiscussionReportModal({
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5 pb-safe sm:pb-0">
+              {/* Dual Venue Distance Check Strip */}
+              <div
+                className={`rounded-xl p-3.5 border flex items-start gap-3 text-xs ${
+                  checkingSubmitLoc
+                    ? "bg-slate-50 border-slate-200 text-slate-700"
+                    : submitVenueEval?.status === "VERIFIED"
+                      ? "bg-emerald-50/75 border-emerald-200 text-emerald-900"
+                      : "bg-amber-50/85 border-amber-200 text-amber-950"
+                }`}
+              >
+                <Compass size={19} weight="bold" className="shrink-0 mt-0.5" />
+                <div className="flex-1 space-y-1 tabular-nums">
+                  <div className="font-semibold">
+                    የሪፖርት መላኪያ የቦታ ማረጋገጫ (ሁለተኛ ፍተሻ)
+                  </div>
+                  <div className="text-[11px] leading-snug">
+                    {checkingSubmitLoc
+                      ? "አሁን ያሉበትን ርቀት ከተመዘገበው ቦታ ጋር በማመሳከር ላይ..."
+                      : submitVenueEval?.status === "VERIFIED"
+                        ? `ቦታው ተረጋግጧል (${submitVenueEval.distanceMeters}ሜ / ${submitVenueEval.radiusMeters}ሜ ክልል ውስጥ)`
+                        : submitVenueEval?.status === "OUT_OF_RANGE"
+                          ? `ማስጠንቀቂያ፦ ከተመዘገበው ቦታ ${submitVenueEval.distanceMeters}ሜ ርቀዋል — ሪፖርቱ በFlag ይላካል`
+                          : submitVenueEval?.status === "UNREGISTERED"
+                            ? "ቋሚ ቦታ አልተመዘገበም (Flagged)"
+                            : "ትክክለኛ ጂፒኤስ አልተገኘም (Flagged)"}
+                  </div>
+                </div>
+              </div>
+
               {/* Attached Live Crowd Proof */}
               {liveProof && (
                 <div

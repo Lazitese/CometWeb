@@ -5,6 +5,7 @@ import {
   Compass,
   FileText,
   Play,
+  Warning,
   X,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -12,7 +13,11 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
 import { LeaderService } from "@/services/leaderService";
 import type { DiscussionTopic } from "@/services/reportService";
-import { getPreciseLocation, type MeetingLocationInfo } from "@/lib/geo";
+import {
+  evaluateLocationAgainstVenue,
+  getBrowserCoordinates,
+  type VenueDistanceEvaluation,
+} from "@/lib/geo";
 import { TopicDocumentModal } from "@/components/leader/TopicDocumentModal";
 
 interface StartMeetingModalProps {
@@ -20,6 +25,13 @@ interface StartMeetingModalProps {
   topic: DiscussionTopic | null;
   onClose: () => void;
   onStarted: () => void;
+}
+
+interface CapturedCoords {
+  latitude: number;
+  longitude: number;
+  accuracy: number;
+  source: "gps" | "wifi" | "fallback";
 }
 
 export function StartMeetingModal({
@@ -30,7 +42,10 @@ export function StartMeetingModal({
 }: StartMeetingModalProps) {
   const { currentGroup, member } = useAuth();
   const { locale } = useI18n();
-  const [location, setLocation] = useState<MeetingLocationInfo | null>(null);
+  const [coords, setCoords] = useState<CapturedCoords | null>(null);
+  const [venueEval, setVenueEval] = useState<VenueDistanceEvaluation | null>(
+    null,
+  );
   const [detectingLoc, setDetectingLoc] = useState(false);
   const [starting, setStarting] = useState(false);
   const [docOpen, setDocOpen] = useState(false);
@@ -38,11 +53,24 @@ export function StartMeetingModal({
   const isAm = locale === "am";
 
   useEffect(() => {
-    if (!open || !topic) return;
+    if (!open || !topic || !currentGroup) return;
 
     setDetectingLoc(true);
-    getPreciseLocation({ defaultWoreda: currentGroup?.woreda || "" })
-      .then(setLocation)
+    getBrowserCoordinates({ allowLowAccuracyFallback: true })
+      .then((c) => {
+        setCoords(c);
+        setVenueEval(
+          evaluateLocationAgainstVenue({
+            registeredLat: currentGroup.registered_latitude,
+            registeredLon: currentGroup.registered_longitude,
+            registeredRadiusMeters: currentGroup.registered_radius_meters,
+            actualLat: c.latitude,
+            actualLon: c.longitude,
+            actualAccuracy: c.accuracy,
+            source: c.source,
+          }),
+        );
+      })
       .finally(() => setDetectingLoc(false));
   }, [open, topic, currentGroup]);
 
@@ -54,20 +82,22 @@ export function StartMeetingModal({
     setStarting(true);
 
     try {
-      const loc =
-        location ||
-        (await getPreciseLocation({
-          defaultWoreda: currentGroup.woreda || "",
-        }));
+      const liveCoords =
+        coords ||
+        (await getBrowserCoordinates({ allowLowAccuracyFallback: true }));
 
       const res = await LeaderService.startMeeting({
         groupId: currentGroup.id,
         leaderId: member.id,
         title: topic.title,
         agenda: topic.description || "የሳምንቱ አጀንዳ እና የመገኘት ማረጋገጫ",
-        latitude: loc.latitude,
-        longitude: loc.longitude,
-        locationName: loc.locationName,
+        latitude: liveCoords.latitude,
+        longitude: liveCoords.longitude,
+        accuracy: liveCoords.accuracy,
+        source: liveCoords.source,
+        registeredLat: currentGroup.registered_latitude,
+        registeredLon: currentGroup.registered_longitude,
+        registeredRadiusMeters: currentGroup.registered_radius_meters,
         meetingType: "SCHEDULED",
         topicId: topic.id,
       });
@@ -75,17 +105,33 @@ export function StartMeetingModal({
       if (res.error) {
         toast.error(res.error);
       } else if (res.meetingId) {
-        toast.success(
-          isAm
-            ? "ስብሰባው በተሳካ ሁኔታ ተጀምሯል!"
-            : "Official meeting started successfully!",
-        );
+        if (res.startLocationStatus === "OUT_OF_RANGE") {
+          toast.warning(
+            isAm
+              ? `ስብሰባው ተጀምሯል፤ ነገር ግን ከተመዘገበው ቦታ ${res.startDistanceMeters ?? ""}ሜ ርቀው ስለሆነ ለአስተዳዳሪ Flag ተደርጓል።`
+              : `Meeting started, flagged (${res.startDistanceMeters ?? ""}m away from registered venue).`,
+          );
+        } else if (res.startLocationStatus === "GPS_UNAVAILABLE") {
+          toast.warning(
+            isAm
+              ? "ስብሰባው ተጀምሯል፤ ጂፒኤስ ስላልተገኘ ለአስተዳዳሪ Flag ተደርጓል።"
+              : "Meeting started (flagged: GPS unavailable).",
+          );
+        } else {
+          toast.success(
+            isAm
+              ? "ስብሰባው በተሳካ ሁኔታ ተጀምሯል — የስብሰባ ሰዓት ቆጠራ ጀምሯል!"
+              : "Official meeting started — timer running!",
+          );
+        }
         onStarted();
       }
     } finally {
       setStarting(false);
     }
   };
+
+  const isVerified = venueEval?.status === "VERIFIED";
 
   return (
     <>
@@ -109,8 +155,8 @@ export function StartMeetingModal({
                 </h3>
                 <p className="text-xs text-sky-100/80 mt-0.5">
                   {isAm
-                    ? "በአስተዳዳሪ የተላከውን አጀንዳ በቀጥታ ያስጀምሩ"
-                    : "Launch this Admin-assigned family session"}
+                    ? "ሰዓቱ ከመጀመሪያ እስከ ሪፖርት መላኪያ ድረስ ይቆጠራል"
+                    : "Timer tracks from start until report submission"}
                 </p>
               </div>
             </div>
@@ -168,33 +214,85 @@ export function StartMeetingModal({
               )}
             </div>
 
-            <div className="flex items-center gap-3 bg-emerald-50/75 border border-emerald-200 rounded-xl p-3.5">
+            {/* Venue Distance Verification Card (no text location name) */}
+            <div
+              className={`flex items-start gap-3 rounded-xl p-3.5 border ${
+                detectingLoc
+                  ? "bg-slate-50 border-slate-200"
+                  : isVerified
+                    ? "bg-emerald-50/75 border-emerald-200"
+                    : "bg-amber-50/85 border-amber-200"
+              }`}
+            >
               <Compass
                 size={20}
-                color="#059669"
-                weight="regular"
-                className="shrink-0"
+                className={`shrink-0 mt-0.5 ${
+                  detectingLoc
+                    ? "text-slate-500"
+                    : isVerified
+                      ? "text-emerald-700"
+                      : "text-[#B87D0B]"
+                }`}
+                weight="bold"
               />
               <div className="flex-1 min-w-0">
-                <div className="text-xs font-medium text-emerald-900">
-                  {isAm ? "ቦታ እና ጂፒኤስ" : "Location & GPS"}
+                <div
+                  className={`text-xs font-medium ${
+                    detectingLoc
+                      ? "text-slate-700"
+                      : isVerified
+                        ? "text-emerald-900"
+                        : "text-amber-950"
+                  }`}
+                >
+                  {isAm
+                    ? "የተመዘገበ የስብሰባ ቦታ ማረጋገጫ"
+                    : "Registered Venue Verification"}
                 </div>
-                <div className="text-xs text-emerald-700 truncate tabular-nums">
+                <div
+                  className={`text-xs mt-0.5 leading-snug tabular-nums ${
+                    detectingLoc
+                      ? "text-slate-500"
+                      : isVerified
+                        ? "text-emerald-800"
+                        : "text-amber-900"
+                  }`}
+                >
                   {detectingLoc
                     ? isAm
-                      ? "ጂፒኤስ በማረጋገጥ ላይ..."
-                      : "Verifying GPS..."
-                    : location?.latitude
-                      ? `${location.locationName} (${location.latitude.toFixed(4)}° N, ${location.longitude.toFixed(4)}° E)`
-                      : isAm
-                        ? "ጂፒኤስ የለም"
-                        : "Location ready"}
+                      ? "ከተመዘገበው ቦታ ያለውን ርቀት በማረጋገጥ ላይ..."
+                      : "Checking distance to registered venue..."
+                    : venueEval?.status === "VERIFIED"
+                      ? isAm
+                        ? `ቦታው ተረጋግጧል (${venueEval.distanceMeters}ሜ / ${venueEval.radiusMeters}ሜ ክልል ውስጥ)`
+                        : `Location verified (${venueEval.distanceMeters}m within ${venueEval.radiusMeters}m)`
+                      : venueEval?.status === "OUT_OF_RANGE"
+                        ? isAm
+                          ? `ማስጠንቀቂያ፦ ከተመዘገበው ቦታ ${venueEval.distanceMeters}ሜ ርቀዋል (${venueEval.radiusMeters}ሜ ይፈቀዳል) — ለአስተዳዳሪ Flag ይሆናል።`
+                          : `Outside registered spot (${venueEval.distanceMeters}m vs ${venueEval.radiusMeters}m max) — will be flagged for Admin.`
+                        : venueEval?.status === "UNREGISTERED"
+                          ? isAm
+                            ? "ቋሚ ቦታ ገና አልተመዘገበም (Flagged) — ስብሰባውን መጀመር ይችላሉ፤ ነገር ግን ቋሚ ቦታ መመዝገብ ይመከራል።"
+                            : "Venue not registered yet — session will start flagged for Admin."
+                          : isAm
+                            ? "ትክክለኛ ጂፒኤስ አልተገኘም — ስብሰባው በFlag ይጀመራል።"
+                            : "GPS unavailable — session will start flagged for Admin."}
                 </div>
               </div>
               {detectingLoc ? (
-                <span className="w-4 h-4 border-2 border-emerald-300 border-t-emerald-700 rounded-full animate-spin" />
+                <span className="w-4 h-4 border-2 border-slate-300 border-t-[#0077BE] rounded-full animate-spin shrink-0 mt-0.5" />
+              ) : isVerified ? (
+                <CheckCircle
+                  size={18}
+                  className="text-emerald-700 shrink-0 mt-0.5"
+                  weight="fill"
+                />
               ) : (
-                <CheckCircle size={18} color="#059669" weight="fill" />
+                <Warning
+                  size={18}
+                  className="text-[#B87D0B] shrink-0 mt-0.5"
+                  weight="fill"
+                />
               )}
             </div>
 

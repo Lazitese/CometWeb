@@ -4,6 +4,7 @@ import {
   Camera,
   CheckCircle,
   SealCheck,
+  Sun,
   UsersThree,
   Warning,
   X,
@@ -31,10 +32,10 @@ interface LiveCrowdCameraModalProps {
 }
 
 /**
- * STRICT LIVE CAMERA CROWD VERIFICATION
- * - No <input type="file"> or image upload exists in this component.
- * - Streams live WebRTC video, runs browser-local MediaPipe Face + Person detection,
- *   captures a frozen live frame, verifies +-2 tolerance against attendance, and uploads.
+ * Full-screen live camera face verification modal.
+ * - Live WebRTC video only (no file upload), using MediaPipe face-only detection.
+ * - Displays lighting recommendation ("recommended in light area") before & during capture.
+ * - Verifies +-2 headcount tolerance against recorded attendance and uploads evidence.
  */
 export function LiveCrowdCameraModal({
   open,
@@ -72,7 +73,7 @@ export function LiveCrowdCameraModal({
     }
   }, []);
 
-  const drawBoxesOnCanvas = useCallback(
+  const drawFaceBoxesOnCanvas = useCallback(
     (
       canvas: HTMLCanvasElement | null,
       width: number,
@@ -87,12 +88,7 @@ export function LiveCrowdCameraModal({
       ctx.clearRect(0, 0, width, height);
 
       detection.overlays.forEach((item, index) => {
-        const color =
-          item.source === "BOTH"
-            ? "#10B981"
-            : item.source === "FACE"
-              ? "#0284C7"
-              : "#F59E0B";
+        const color = "#00A3FF";
 
         ctx.strokeStyle = color;
         ctx.lineWidth = 3;
@@ -103,8 +99,13 @@ export function LiveCrowdCameraModal({
           item.box.height,
         );
 
-        ctx.fillStyle = color;
-        ctx.fillRect(item.box.originX, Math.max(0, item.box.originY - 22), 34, 22);
+        ctx.fillStyle = "#005894";
+        ctx.fillRect(
+          item.box.originX,
+          Math.max(0, item.box.originY - 22),
+          36,
+          22,
+        );
         ctx.fillStyle = "#FFFFFF";
         ctx.font = "bold 12px sans-serif";
         ctx.fillText(
@@ -116,6 +117,24 @@ export function LiveCrowdCameraModal({
     },
     [],
   );
+
+  // Lock background scroll and allow Escape to dismiss cleanly
+  useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !uploading) {
+        stopCamera();
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, uploading, stopCamera, onClose]);
 
   // Start live WebRTC stream
   useEffect(() => {
@@ -170,7 +189,7 @@ export function LiveCrowdCameraModal({
     };
   }, [open, facingMode, capturedDataUrl, stopCamera]);
 
-  // Continuous live frame face + body detection preview
+  // Continuous live frame face-only detection preview
   useEffect(() => {
     if (!open || capturedDataUrl || cameraError) return;
 
@@ -188,7 +207,7 @@ export function LiveCrowdCameraModal({
         if (!stopped) {
           setModelsReady(true);
           setLiveDetection(result);
-          drawBoxesOnCanvas(
+          drawFaceBoxesOnCanvas(
             overlayCanvasRef.current,
             video.videoWidth,
             video.videoHeight,
@@ -206,14 +225,19 @@ export function LiveCrowdCameraModal({
       stopped = true;
       clearInterval(interval);
     };
-  }, [open, capturedDataUrl, cameraError, drawBoxesOnCanvas]);
+  }, [open, capturedDataUrl, cameraError, drawFaceBoxesOnCanvas]);
 
   if (!open) return null;
 
   const handleCaptureLiveFrame = async () => {
     const video = videoRef.current;
     const canvas = captureCanvasRef.current;
-    if (!video || !canvas || !streamRef.current?.active || video.readyState < 2) {
+    if (
+      !video ||
+      !canvas ||
+      !streamRef.current?.active ||
+      video.readyState < 2
+    ) {
       toast.error("ቀጥታ ካሜራው ዝግጁ አይደለም።");
       return;
     }
@@ -230,12 +254,12 @@ export function LiveCrowdCameraModal({
     try {
       const detection = await detectCrowdInFrame(canvas);
       const match = evaluateHeadcountMatch(
-        detection.combinedCount,
+        detection.faceCount,
         recordedAttendanceCount,
         HEADCOUNT_TOLERANCE,
       );
 
-      // Export clean live JPEG blob (before drawing overlay boxes onto saved evidence)
+      // Export clean live JPEG blob (before drawing overlay boxes onto saved preview)
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, "image/jpeg", 0.85),
       );
@@ -244,15 +268,14 @@ export function LiveCrowdCameraModal({
         return;
       }
 
-      // Draw boxes on a preview copy for visual inspection
-      drawBoxesOnCanvas(canvas, width, height, detection);
+      drawFaceBoxesOnCanvas(canvas, width, height, detection);
       setCapturedDataUrl(canvas.toDataURL("image/jpeg", 0.9));
       setCapturedBlob(blob);
       setCapturedDetection(detection);
       setCapturedMatch(match);
       stopCamera();
     } catch {
-      toast.error("በፎቶው ውስጥ ያሉ ሰዎችን መቁጠር አልተቻለም። እባክዎ በድጋሚ ይሞክሩ።");
+      toast.error("በፎቶው ውስጥ ያሉ ፊቶችን መቁጠር አልተቻለም። እባክዎ በድጋሚ ይሞክሩ።");
     }
   };
 
@@ -277,10 +300,9 @@ export function LiveCrowdCameraModal({
       matchStatus: capturedMatch.status,
       metadata: {
         faceCount: capturedDetection.faceCount,
-        bodyCount: capturedDetection.bodyCount,
-        combinedCount: capturedDetection.combinedCount,
+        combinedCount: capturedDetection.faceCount,
         tolerance: HEADCOUNT_TOLERANCE,
-        model: "mediapipe-face+person",
+        model: "mediapipe-face-only",
         captureSource: "LIVE_CAMERA_ONLY",
       },
     });
@@ -294,175 +316,184 @@ export function LiveCrowdCameraModal({
 
     toast.success(
       capturedMatch.withinTolerance
-        ? "የሰው ብዛት እና መገኘት ተዛምዷል (±2)!"
+        ? "የፊት ቆጠራ እና መገኘት ተዛምዷል (±2)!"
         : "ፎቶው ተቀምጧል (ልዩነቱ ለአስተዳዳሪ ይላካል)",
     );
     onVerified(res.proof);
   };
 
-  const liveCount = liveDetection?.combinedCount ?? 0;
+  const liveCount = liveDetection?.faceCount ?? 0;
   const liveMatch = evaluateHeadcountMatch(
     liveCount,
     recordedAttendanceCount,
     HEADCOUNT_TOLERANCE,
   );
+  const activeMatch = capturedMatch ?? liveMatch;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#005894]/65 backdrop-blur-[2px] p-0 sm:p-4">
-      <div className="bg-white rounded-t-2xl sm:rounded-2xl max-w-2xl w-full max-h-[94vh] flex flex-col overflow-hidden shadow-xl border border-slate-900/[0.08] animate-sheet-rise">
-        {/* Solid Brand Navy Header */}
-        <div className="bg-[#005894] text-white px-5 py-4 flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#0077BE] border border-white/15 flex items-center justify-center shrink-0">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Live full-screen face detection camera"
+      className="fixed inset-0 z-50 w-screen h-[100dvh] bg-slate-950 text-white flex flex-col overflow-hidden"
+    >
+      {/* Top Full-Screen HUD Header */}
+      <div className="bg-[#005894]/95 backdrop-blur-md border-b border-white/15 px-4 py-3 space-y-2.5 shrink-0">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-[#0077BE] border border-white/20 flex items-center justify-center shrink-0">
               <UsersThree size={18} weight="bold" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-base font-medium font-heading truncate">
-                የቀጥታ ካሜራ የተሳታፊዎች ቆጠራ
+              <h3 className="text-sm sm:text-base font-medium font-heading truncate">
+                የቀጥታ የፊት ቆጠራ ካሜራ (Face Detection)
               </h3>
-              <p className="text-[11px] text-slate-300 truncate">
-                በቀጥታ ካሜራ ብቻ ሰዎችን ይቁጠሩ (±2 ልዩነት ተቀባይነት አለው)
+              <p className="text-[11px] text-sky-100/80 truncate">
+                ±2 ልዩነት ተቀባይነት አለው · ፊት ብቻ የሚለይ ቀጥታ ካሜራ
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              stopCamera();
-              onClose();
-            }}
-            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors shrink-0"
-          >
-            <X size={16} weight="bold" />
-          </button>
+
+          <div className="flex items-center gap-2 shrink-0">
+            {!capturedDataUrl && !cameraError && (
+              <button
+                type="button"
+                onClick={() =>
+                  setFacingMode((m) =>
+                    m === "environment" ? "user" : "environment",
+                  )
+                }
+                className="h-9 px-3 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+              >
+                <ArrowsClockwise size={15} weight="bold" />
+                <span className="hidden sm:inline">ካሜራ ቀይር</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                stopCamera();
+                onClose();
+              }}
+              aria-label="Close camera"
+              className="w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 border border-white/20 flex items-center justify-center text-white transition-colors"
+            >
+              <X size={17} weight="bold" />
+            </button>
+          </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 pb-safe sm:pb-6">
-          {/* Counter Comparison Bar */}
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
-            <div className="rounded-xl bg-[#F5F7FA] border border-slate-900/[0.08] p-3 text-center">
-              <div className="text-[11px] text-slate-500">በAI የተቆጠሩ</div>
-              <div className="text-2xl font-medium text-[#0077BE] font-heading tabular-nums mt-0.5">
-                {capturedMatch ? capturedMatch.detectedCount : liveCount}
-              </div>
-            </div>
-            <div className="rounded-xl bg-[#F5F7FA] border border-slate-900/[0.08] p-3 text-center">
-              <div className="text-[11px] text-slate-500">በመገኘት የተመዘገቡ</div>
-              <div className="text-2xl font-medium text-slate-900 font-heading tabular-nums mt-0.5">
-                {recordedAttendanceCount}
-              </div>
-            </div>
-            <div
-              className={`rounded-xl border p-3 text-center ${
-                (capturedMatch ? capturedMatch.withinTolerance : liveMatch.withinTolerance)
-                  ? "bg-emerald-50/75 border-emerald-200 text-emerald-800"
-                  : "bg-[#FEF8EC] border-amber-200 text-[#B87D0B]"
+        {/* Readable Lighting Recommendation + Live Counter Strip */}
+        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="rounded-lg bg-[#F5C451]/20 border border-[#F5C451]/50 px-3 py-1.5 flex items-center gap-2 text-xs text-amber-100">
+            <Sun size={16} weight="fill" className="text-[#F5C451] shrink-0" />
+            <span className="font-medium leading-snug">
+              በቂ ብርሃን ባለበት ቦታ ይጠቀሙ (Recommended in a well-lit area) — የሁሉም ተሳታፊዎች ፊት በግልጽ መታየቱን ያረጋግጡ
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2 text-xs shrink-0 tabular-nums">
+            <span className="px-2.5 py-1 rounded-lg bg-white/15 border border-white/20 font-medium">
+              ፊት (AI): {capturedMatch ? capturedMatch.detectedCount : liveCount}
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-white/15 border border-white/20 font-medium">
+              መገኘት: {recordedAttendanceCount}
+            </span>
+            <span
+              className={`px-2.5 py-1 rounded-lg font-medium border ${
+                activeMatch.withinTolerance
+                  ? "bg-emerald-500/25 border-emerald-300/40 text-emerald-100"
+                  : "bg-amber-500/25 border-amber-300/40 text-amber-100"
               }`}
             >
-              <div className="text-[11px]">ማዛመጃ (±2)</div>
-              <div className="text-sm font-medium tabular-nums mt-1">
-                {(capturedMatch
-                  ? capturedMatch.withinTolerance
-                  : liveMatch.withinTolerance)
-                  ? `ተዛምዷል (${capturedMatch ? capturedMatch.difference : liveMatch.difference})`
-                  : `ልዩነት ${capturedMatch ? capturedMatch.difference : liveMatch.difference}`}
-              </div>
+              {activeMatch.withinTolerance
+                ? `ተዛምዷል (±${activeMatch.difference})`
+                : `ልዩነት ${activeMatch.difference}`}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Edge-to-Edge Full-Screen Live Camera Viewport */}
+      <div className="relative flex-1 min-h-0 bg-black flex items-center justify-center overflow-hidden">
+        {cameraError ? (
+          <div className="p-6 text-center text-white space-y-3 max-w-sm">
+            <Warning size={40} className="text-[#F5C451] mx-auto" />
+            <p className="text-sm font-medium">{cameraError}</p>
+            <button
+              type="button"
+              onClick={() => setFacingMode((m) => m)}
+              className="h-10 px-5 rounded-lg bg-[#0077BE] hover:bg-[#005F99] text-xs font-medium transition-colors"
+            >
+              እንደገና ሞክር
+            </button>
+          </div>
+        ) : capturedDataUrl ? (
+          <img
+            src={capturedDataUrl}
+            alt="Captured live face verification"
+            className="w-full h-full object-contain bg-slate-950"
+          />
+        ) : (
+          <>
+            <video
+              ref={videoRef}
+              playsInline
+              muted
+              autoPlay
+              className="w-full h-full object-cover"
+            />
+            <canvas
+              ref={overlayCanvasRef}
+              className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+            />
+            <div className="absolute top-3 left-3 flex items-center gap-2 bg-[#005894]/90 border border-white/20 text-white text-xs font-medium px-3 py-1.5 rounded-lg tabular-nums">
+              <span className="w-2 h-2 rounded-full bg-red-500" />
+              <span>
+                {modelsReady
+                  ? `Live · AI ፊት: ${liveCount}`
+                  : "AI የፊት መለያ ሞዴል በመጫን ላይ..."}
+              </span>
             </div>
-          </div>
+          </>
+        )}
+        <canvas ref={captureCanvasRef} className="hidden" />
+      </div>
 
-          {/* Camera Viewport or Captured Frozen Frame */}
-          <div className="relative rounded-xl overflow-hidden bg-slate-950 aspect-video flex items-center justify-center border border-slate-900/15">
-            {cameraError ? (
-              <div className="p-6 text-center text-white space-y-3 max-w-sm">
-                <Warning size={36} className="text-[#E5B84B] mx-auto" />
-                <p className="text-sm font-medium">{cameraError}</p>
-                <button
-                  type="button"
-                  onClick={() => setFacingMode((m) => m)}
-                  className="h-9 px-4 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-medium transition-colors"
-                >
-                  እንደገና ሞክር
-                </button>
-              </div>
-            ) : capturedDataUrl ? (
-              <img
-                src={capturedDataUrl}
-                alt="Captured live verification"
-                className="w-full h-full object-contain"
-              />
-            ) : (
-              <>
-                <video
-                  ref={videoRef}
-                  playsInline
-                  muted
-                  autoPlay
-                  className="w-full h-full object-cover"
-                />
-                <canvas
-                  ref={overlayCanvasRef}
-                  className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-                />
-                <div className="absolute top-3 left-3 flex items-center gap-2 bg-[#005894]/85 text-white text-[11px] font-medium px-3 py-1.5 rounded-lg tabular-nums">
-                  <span className="w-2 h-2 rounded-full bg-red-500" />
-                  <span>
-                    Live ·{" "}
-                    {modelsReady
-                      ? `AI Face/Body: ${liveCount}`
-                      : "AI ሞዴል በመጫን ላይ..."}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setFacingMode((m) =>
-                      m === "environment" ? "user" : "environment",
-                    )
-                  }
-                  className="absolute top-3 right-3 h-8 px-3 rounded-lg bg-[#005894]/85 hover:bg-[#005894] text-white text-xs font-medium flex items-center gap-1.5 transition-colors"
-                >
-                  <ArrowsClockwise size={14} weight="bold" />
-                  <span>ካሜራ ቀይር</span>
-                </button>
-              </>
-            )}
-            <canvas ref={captureCanvasRef} className="hidden" />
-          </div>
-
-          {/* Match Banner & Actions */}
+      {/* Bottom Full-Screen Action Controls */}
+      <div className="bg-[#005894]/95 backdrop-blur-md border-t border-white/15 px-4 py-3.5 pb-safe shrink-0">
+        <div className="max-w-3xl mx-auto">
           {capturedMatch ? (
             <div className="space-y-3">
               <div
-                className={`rounded-xl p-4 border flex items-start gap-3 ${
+                className={`rounded-xl p-3.5 border flex items-start gap-3 ${
                   capturedMatch.withinTolerance
-                    ? "bg-emerald-50/75 border-emerald-200 text-emerald-900"
-                    : "bg-[#FEF8EC] border-amber-200 text-amber-950"
+                    ? "bg-emerald-950/60 border-emerald-400/40 text-emerald-100"
+                    : "bg-amber-950/60 border-amber-400/40 text-amber-100"
                 }`}
               >
                 {capturedMatch.withinTolerance ? (
                   <SealCheck
                     size={22}
-                    className="text-emerald-700 shrink-0"
+                    className="text-emerald-300 shrink-0"
                     weight="fill"
                   />
                 ) : (
                   <Warning
                     size={22}
-                    className="text-[#B87D0B] shrink-0"
+                    className="text-[#F5C451] shrink-0"
                     weight="fill"
                   />
                 )}
                 <div className="text-xs leading-relaxed">
-                  <div className="font-medium text-sm mb-0.5">
+                  <div className="font-medium text-sm mb-0.5 text-white">
                     {capturedMatch.withinTolerance
-                      ? "የተሳታፊዎች ቁጥር በትክክል ተዛምዷል (±2)"
+                      ? "የተሳታፊዎች ፊት ቆጠራ በትክክል ተዛምዷል (±2)"
                       : `ማስጠንቀቂያ: የሰው ብዛት ልዩነት (${capturedMatch.difference}) ከ±2 በላይ ነው`}
                   </div>
-                  <p className="tabular-nums">
-                    በAI ፊት/ሰውነት ቆጠራ <b>{capturedMatch.detectedCount}</b> ሰዎች
-                    ታይተዋል (ፊት: {capturedDetection?.faceCount ?? 0}፣ አካል:{" "}
-                    {capturedDetection?.bodyCount ?? 0})፤ በመገኘት ደግሞ{" "}
-                    <b>{capturedMatch.recordedAttendanceCount}</b> ተመዝግቧል።
+                  <p className="tabular-nums text-sky-100/90">
+                    በAI ፊት ቆጠራ <b>{capturedMatch.detectedCount}</b> ፊቶች ታይተዋል፤
+                    በመገኘት ደግሞ <b>{capturedMatch.recordedAttendanceCount}</b> ተመዝግቧል።
                   </p>
                 </div>
               </div>
@@ -472,7 +503,7 @@ export function LiveCrowdCameraModal({
                   type="button"
                   onClick={handleRetake}
                   disabled={uploading}
-                  className="h-10 px-4 rounded-lg border border-slate-900/12 bg-white hover:bg-[#F5F7FA] text-slate-700 font-medium text-sm flex items-center justify-center gap-2 transition-colors"
+                  className="h-11 px-4 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors"
                 >
                   <ArrowsClockwise size={16} weight="bold" />
                   <span>እንደገና አንሳ</span>
@@ -482,9 +513,9 @@ export function LiveCrowdCameraModal({
                   type="button"
                   onClick={handleConfirmAndUpload}
                   disabled={uploading}
-                  className={`h-10 px-4 rounded-lg font-medium text-sm text-white flex items-center justify-center gap-2 transition-colors disabled:opacity-50 ${
+                  className={`h-11 px-4 rounded-xl font-medium text-sm text-white flex items-center justify-center gap-2 transition-colors disabled:opacity-50 ${
                     capturedMatch.withinTolerance
-                      ? "bg-emerald-700 hover:bg-emerald-800"
+                      ? "bg-emerald-600 hover:bg-emerald-500"
                       : "bg-[#B87D0B] hover:bg-[#996608]"
                   }`}
                 >
@@ -508,10 +539,10 @@ export function LiveCrowdCameraModal({
               type="button"
               onClick={handleCaptureLiveFrame}
               disabled={Boolean(cameraError)}
-              className="w-full h-11 rounded-lg bg-[#0077BE] hover:bg-[#005F99] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+              className="w-full h-12 rounded-xl bg-white hover:bg-sky-50 text-[#005894] font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors disabled:opacity-50"
             >
-              <Camera size={18} weight="fill" />
-              <span>ቀጥታ ፎቶ አንሳ እና ቁጠር</span>
+              <Camera size={20} weight="fill" />
+              <span>ቀጥታ ፎቶ አንሳ እና ፊቶችን ቁጠር (Capture & Count Faces)</span>
             </button>
           )}
         </div>

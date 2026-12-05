@@ -1,4 +1,9 @@
 import { supabase } from "@/lib/supabase";
+import {
+  DEFAULT_VENUE_RADIUS_METERS,
+  evaluateLocationAgainstVenue,
+  type LocationCheckStatus,
+} from "@/lib/geo";
 
 export interface LeaderMeeting {
   id: string;
@@ -14,6 +19,14 @@ export interface LeaderMeeting {
   location_name?: string;
   agenda?: string;
   group_id: string;
+  start_location_distance_meters?: number | null;
+  start_location_status?: LocationCheckStatus | string | null;
+  start_location_accuracy?: number | null;
+  end_location_latitude?: number | null;
+  end_location_longitude?: number | null;
+  end_location_distance_meters?: number | null;
+  end_location_status?: LocationCheckStatus | string | null;
+  duration_seconds?: number | null;
   live_verification_photo_url?: string | null;
   detected_headcount?: number | null;
   recorded_attendance_count?: number | null;
@@ -23,6 +36,20 @@ export interface LeaderMeeting {
   document_url?: string | null;
   document_name?: string | null;
   document_mime_type?: string | null;
+}
+
+export interface LocationChangeRequest {
+  id: string;
+  group_id: string;
+  requested_latitude: number;
+  requested_longitude: number;
+  requested_accuracy?: number | null;
+  distance_from_current_meters?: number | null;
+  reason?: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  review_notes?: string | null;
+  reviewed_at?: string | null;
+  created_at: string;
 }
 
 export interface GroupMemberItem {
@@ -88,7 +115,7 @@ export const LeaderService = {
           meeting_type: "SCHEDULED",
           status: "DRAFT",
           scheduled_start_at: occ.expected_start_at,
-          location_radius_meters: 50,
+          location_radius_meters: DEFAULT_VENUE_RADIUS_METERS,
           group_id: groupId,
         };
       }
@@ -105,22 +132,49 @@ export const LeaderService = {
     agenda?: string;
     latitude?: number;
     longitude?: number;
+    accuracy?: number;
+    source?: "gps" | "wifi" | "fallback";
     locationName?: string;
+    registeredLat?: number | null;
+    registeredLon?: number | null;
+    registeredRadiusMeters?: number | null;
     occurrenceId?: string;
     meetingType?: "SCHEDULED" | "EXTRA";
     topicId?: string;
-  }): Promise<{ meetingId?: string; error?: string }> {
+  }): Promise<{
+    meetingId?: string;
+    startLocationStatus?: LocationCheckStatus;
+    startDistanceMeters?: number | null;
+    error?: string;
+  }> {
     try {
       const active = await this.getActiveMeetings(params.groupId);
       if (active.length > 0) {
-        return { meetingId: active[0].id };
+        return {
+          meetingId: active[0].id,
+          startLocationStatus:
+            (active[0].start_location_status as LocationCheckStatus) ||
+            undefined,
+          startDistanceMeters: active[0].start_location_distance_meters ?? null,
+        };
       }
+
+      const venueEval = evaluateLocationAgainstVenue({
+        registeredLat: params.registeredLat,
+        registeredLon: params.registeredLon,
+        registeredRadiusMeters: params.registeredRadiusMeters,
+        actualLat: params.latitude,
+        actualLon: params.longitude,
+        actualAccuracy: params.accuracy,
+        source: params.source,
+      });
 
       const { data: userData } = await supabase.auth.getUser();
       const authUserId = userData?.user?.id || null;
+      const effectiveRadius =
+        params.registeredRadiusMeters || DEFAULT_VENUE_RADIUS_METERS;
 
-      // Exact signature matching the 11-arg live overload with p_location_name
-      const { data, error } = await supabase.rpc("rpc_start_meeting", {
+      const baseRpcArgs = {
         p_occurrence_id: params.occurrenceId || null,
         p_group_id: params.groupId,
         p_leader_id: params.leaderId,
@@ -129,10 +183,25 @@ export const LeaderService = {
         p_agenda: params.agenda || null,
         p_lat: params.latitude ?? null,
         p_lon: params.longitude ?? null,
-        p_radius: 50,
+        p_radius: effectiveRadius,
         p_actor_id: authUserId,
         p_location_name: params.locationName || null,
+      };
+
+      let { data, error } = await supabase.rpc("rpc_start_meeting", {
+        ...baseRpcArgs,
+        p_accuracy: params.accuracy ?? null,
       });
+
+      // Fallback cleanly to the 11-arg overload if DB migration hasn't been applied yet
+      if (
+        error &&
+        /Could not find the function|p_accuracy/i.test(error.message)
+      ) {
+        const fallback = await supabase.rpc("rpc_start_meeting", baseRpcArgs);
+        data = fallback.data;
+        error = fallback.error;
+      }
 
       if (error) return { error: error.message };
 
@@ -145,19 +214,114 @@ export const LeaderService = {
           })
           .then(() => undefined);
       }
-      if (params.locationName && meetingId) {
-        await supabase
-          .from("meetings")
-          .update({ location_name: params.locationName })
-          .eq("id", meetingId)
-          .then(() => undefined);
-      }
 
-      return { meetingId };
+      return {
+        meetingId,
+        startLocationStatus: venueEval.status,
+        startDistanceMeters: venueEval.distanceMeters,
+      };
     } catch (err: unknown) {
       return {
         error: err instanceof Error ? err.message : "Failed to start meeting",
       };
+    }
+  },
+
+  async registerGroupLocation(params: {
+    groupId: string;
+    latitude: number;
+    longitude: number;
+    accuracy?: number;
+  }): Promise<{ success: boolean; error?: string }> {
+    try {
+      const { data, error } = await supabase.rpc("rpc_register_group_location", {
+        p_group_id: params.groupId,
+        p_lat: params.latitude,
+        p_lon: params.longitude,
+        p_accuracy: params.accuracy ?? null,
+      });
+
+      if (error) return { success: false, error: error.message };
+      const res = data as { success?: boolean; error?: string } | null;
+      if (res && res.success === false) {
+        return { success: false, error: res.error || "Failed to register location" };
+      }
+      return { success: true };
+    } catch (err: unknown) {
+      return {
+        success: false,
+        error:
+          err instanceof Error ? err.message : "Failed to register venue location",
+      };
+    }
+  },
+
+  async requestLocationChange(params: {
+    groupId: string;
+    latitude: number;
+    longitude: number;
+    accuracy?: number;
+    reason?: string;
+  }): Promise<{
+    success: boolean;
+    distanceMeters?: number | null;
+    error?: string;
+  }> {
+    try {
+      const { data, error } = await supabase.rpc(
+        "rpc_request_group_location_change",
+        {
+          p_group_id: params.groupId,
+          p_lat: params.latitude,
+          p_lon: params.longitude,
+          p_accuracy: params.accuracy ?? null,
+          p_reason: params.reason?.trim() || null,
+        },
+      );
+
+      if (error) return { success: false, error: error.message };
+      const res = data as {
+        success?: boolean;
+        error?: string;
+        distance_from_current_meters?: number | null;
+      } | null;
+      if (res && res.success === false) {
+        return {
+          success: false,
+          error: res.error || "Failed to submit location change request",
+        };
+      }
+      return {
+        success: true,
+        distanceMeters: res?.distance_from_current_meters ?? null,
+      };
+    } catch (err: unknown) {
+      return {
+        success: false,
+        error:
+          err instanceof Error
+            ? err.message
+            : "Failed to request location change",
+      };
+    }
+  },
+
+  async getLatestLocationChangeRequest(
+    groupId: string,
+  ): Promise<LocationChangeRequest | null> {
+    try {
+      const { data, error } = await supabase
+        .from("location_change_requests")
+        .select("*")
+        .eq("group_id", groupId)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (error || !data) return null;
+      return data as LocationChangeRequest;
+    } catch {
+      return null;
     }
   },
 

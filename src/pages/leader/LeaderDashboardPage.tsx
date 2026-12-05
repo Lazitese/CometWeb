@@ -25,7 +25,10 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
 import { useNotifications } from "@/contexts/NotificationsContext";
-import { getPreciseLocation } from "@/lib/geo";
+import {
+  evaluateLocationAgainstVenue,
+  getBrowserCoordinates,
+} from "@/lib/geo";
 import {
   LeaderService,
   type GroupMemberItem,
@@ -52,6 +55,8 @@ import {
   TopicDocumentModal,
   type TopicDocumentPreview,
 } from "@/components/leader/TopicDocumentModal";
+import { MeetingElapsedTimer } from "@/components/leader/MeetingElapsedTimer";
+import { VenueLocationCard } from "@/components/leader/VenueLocationCard";
 
 export function LeaderDashboardPage() {
   const navigate = useNavigate();
@@ -83,7 +88,6 @@ export function LeaderDashboardPage() {
     lat?: number;
     lon?: number;
     accuracy?: number;
-    locationName?: string;
   }>({});
 
   const groupId = currentGroup?.id || "";
@@ -193,19 +197,17 @@ export function LeaderDashboardPage() {
     );
   }, [activeMeeting?.id, refreshDashboard]);
 
-  // Pre-warm GPS coordinates for PIN audit logging
+  // Pre-warm GPS coordinates for PIN audit logging (no locationName lookup)
   useEffect(() => {
     if (!activeMeeting) return;
-    getPreciseLocation({ defaultWoreda: currentGroup?.woreda || "" }).then(
-      (loc) =>
-        setGpsCoords({
-          lat: loc.latitude,
-          lon: loc.longitude,
-          accuracy: loc.accuracy,
-          locationName: loc.locationName,
-        }),
+    getBrowserCoordinates({ allowLowAccuracyFallback: true }).then((loc) =>
+      setGpsCoords({
+        lat: loc.latitude,
+        lon: loc.longitude,
+        accuracy: loc.accuracy,
+      }),
     );
-  }, [activeMeeting, currentGroup?.woreda]);
+  }, [activeMeeting]);
 
   const slides = activeMeetings.length > 0 ? activeMeetings : topics;
   const currentSlide =
@@ -321,16 +323,15 @@ export function LeaderDashboardPage() {
     setHubOpen(false);
     setQrOpen(false);
 
-    const res = await LeaderService.completeMeeting(
-      activeMeeting.id,
-      "ስብሰባው በተሳካ ሁኔታ ተጠናቋል።",
-      member?.id,
-    );
+    const startEval = evaluateLocationAgainstVenue({
+      registeredLat: currentGroup.registered_latitude,
+      registeredLon: currentGroup.registered_longitude,
+      registeredRadiusMeters: currentGroup.registered_radius_meters,
+      actualLat: activeMeeting.latitude,
+      actualLon: activeMeeting.longitude,
+    });
 
-    if (!res.success && res.error) {
-      toast.error(res.error);
-    }
-
+    // Keep meeting ACTIVE so timer counts until report is submitted
     setReportInitialData({
       groupId: currentGroup.id,
       groupName: currentGroup.name,
@@ -338,6 +339,17 @@ export function LeaderDashboardPage() {
       meetingId: activeMeeting.id,
       meetingTitle: activeMeeting.title,
       meetingAgenda: activeMeeting.agenda,
+      topicId: activeMeeting.topic_id || undefined,
+      meetingStartedAt: activeMeeting.actual_start_at || null,
+      registeredLat: currentGroup.registered_latitude,
+      registeredLon: currentGroup.registered_longitude,
+      registeredRadiusMeters: currentGroup.registered_radius_meters,
+      startLatitude: activeMeeting.latitude ?? null,
+      startLongitude: activeMeeting.longitude ?? null,
+      startDistanceMeters:
+        activeMeeting.start_location_distance_meters ?? startEval.distanceMeters,
+      startLocationStatus:
+        activeMeeting.start_location_status || startEval.status,
       leaderName: profile?.full_name || member?.full_name || "የቤተሰብ ሰብሳቢ",
       totalMembers: roster.length,
       verifiedCount,
@@ -425,10 +437,35 @@ export function LeaderDashboardPage() {
               className="col-start-1 row-start-1 min-w-0 space-y-2 animate-agenda-swap"
             >
               {isMeetingActive && (
-                <div className="text-xs font-medium text-emerald-200 tabular-nums">
-                  {locale === "am"
-                    ? `ቀጥታ ስብሰባ · ${verifiedCount}/${roster.length} ተገኝተዋል`
-                    : `Live session · ${verifiedCount}/${roster.length} checked in`}
+                <div className="flex flex-wrap items-center gap-2 text-xs font-medium tabular-nums">
+                  <span className="text-emerald-200">
+                    {locale === "am"
+                      ? `ቀጥታ ስብሰባ · ${verifiedCount}/${roster.length} ተገኝተዋል`
+                      : `Live session · ${verifiedCount}/${roster.length} checked in`}
+                  </span>
+                  {activeMeeting?.actual_start_at && (
+                    <MeetingElapsedTimer
+                      startedAt={activeMeeting.actual_start_at}
+                      className="px-2 py-0.5 rounded-md bg-white/15 border border-white/25 text-white"
+                    />
+                  )}
+                  {activeMeeting?.start_location_status && (
+                    <span
+                      className={`px-2 py-0.5 rounded-md border ${
+                        activeMeeting.start_location_status === "VERIFIED"
+                          ? "bg-emerald-500/20 border-emerald-300/40 text-emerald-100"
+                          : "bg-amber-400/20 border-amber-300/40 text-amber-100"
+                      }`}
+                    >
+                      {activeMeeting.start_location_status === "VERIFIED"
+                        ? locale === "am"
+                          ? "ቦታ ተረጋግጧል"
+                          : "Venue OK"
+                        : locale === "am"
+                          ? "ቦታ Flag"
+                          : "Venue flagged"}
+                    </span>
+                  )}
                 </div>
               )}
 
@@ -979,37 +1016,27 @@ export function LeaderDashboardPage() {
                 </div>
               </div>
 
-              {(currentGroup?.meeting_day || currentGroup?.meeting_place) && (
+              {currentGroup?.meeting_day && (
                 <div className="grid grid-cols-1 gap-2 pt-3 border-t border-white/20 text-xs text-sky-50/90">
-                  {currentGroup?.meeting_day && (
-                    <div className="flex items-center gap-2">
-                      <Clock
-                        size={14}
-                        className="text-sky-100 shrink-0"
-                        weight="regular"
-                      />
-                      <span>
-                        {currentGroup.meeting_day}
-                        {currentGroup.meeting_time
-                          ? ` · ${currentGroup.meeting_time}`
-                          : ""}
-                      </span>
-                    </div>
-                  )}
-                  {currentGroup?.meeting_place && (
-                    <div className="flex items-center gap-2">
-                      <span className="text-sky-100/80 shrink-0">
-                        {locale === "am" ? "ቦታ፦" : "Venue:"}
-                      </span>
-                      <span className="truncate text-white">
-                        {currentGroup.meeting_place}
-                      </span>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <Clock
+                      size={14}
+                      className="text-sky-100 shrink-0"
+                      weight="regular"
+                    />
+                    <span>
+                      {currentGroup.meeting_day}
+                      {currentGroup.meeting_time
+                        ? ` · ${currentGroup.meeting_time}`
+                        : ""}
+                    </span>
+                  </div>
                 </div>
               )}
             </div>
           </div>
+
+          <VenueLocationCard />
         </aside>
       </div>
 
@@ -1062,9 +1089,6 @@ export function LeaderDashboardPage() {
         open={Boolean(pinTarget)}
         member={pinTarget}
         meetingId={activeMeeting?.id}
-        locationName={
-          activeMeeting?.location_name || gpsCoords.locationName
-        }
         latitude={gpsCoords.lat}
         longitude={gpsCoords.lon}
         accuracy={gpsCoords.accuracy}

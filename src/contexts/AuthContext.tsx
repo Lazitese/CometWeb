@@ -39,6 +39,11 @@ export interface UserGroup {
   meeting_day?: string | null;
   meeting_time?: string | null;
   meeting_place?: string | null;
+  registered_latitude?: number | null;
+  registered_longitude?: number | null;
+  registered_radius_meters?: number | null;
+  registered_location_at?: string | null;
+  location_locked?: boolean | null;
 }
 
 interface AuthContextType {
@@ -168,46 +173,54 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         const isLeader =
           prof?.role === "LEADER" || activeRoleChoice === "LEADER";
 
-        if (isLeader) {
-          const { data: leadership } = await supabase
-            .from("group_leadership_assignments")
-            .select(
-              "group_id, groups(id, name, description, union_name, woreda, meeting_day, meeting_time, meeting_place)",
-            )
+        const fetchGroupForAssignment = async (
+          table: "group_leadership_assignments" | "member_group_assignments",
+          orderCol: string,
+        ): Promise<UserGroup | null> => {
+          const extendedCols =
+            "group_id, groups(id, name, description, union_name, woreda, meeting_day, meeting_time, meeting_place, registered_latitude, registered_longitude, registered_radius_meters, registered_location_at, location_locked)";
+          const baseCols =
+            "group_id, groups(id, name, description, union_name, woreda, meeting_day, meeting_time, meeting_place)";
+
+          let { data: row, error } = await supabase
+            .from(table)
+            .select(extendedCols)
             .eq("member_id", mem.id)
             .is("ends_at", null)
-            .order("starts_at", { ascending: false })
+            .order(orderCol, { ascending: false })
             .limit(1)
             .maybeSingle();
 
-          if (leadership?.groups) {
-            resolvedGroup = (
-              Array.isArray(leadership.groups)
-                ? leadership.groups[0]
-                : leadership.groups
-            ) as UserGroup;
+          if (error && /column .* does not exist/i.test(error.message)) {
+            const fallback = await supabase
+              .from(table)
+              .select(baseCols)
+              .eq("member_id", mem.id)
+              .is("ends_at", null)
+              .order(orderCol, { ascending: false })
+              .limit(1)
+              .maybeSingle();
+            row = fallback.data as typeof row;
           }
+
+          if (!row?.groups) return null;
+          return (
+            Array.isArray(row.groups) ? row.groups[0] : row.groups
+          ) as UserGroup;
+        };
+
+        if (isLeader) {
+          resolvedGroup = await fetchGroupForAssignment(
+            "group_leadership_assignments",
+            "starts_at",
+          );
         }
 
         if (!resolvedGroup) {
-          const { data: assignment } = await supabase
-            .from("member_group_assignments")
-            .select(
-              "group_id, groups(id, name, description, union_name, woreda, meeting_day, meeting_time, meeting_place)",
-            )
-            .eq("member_id", mem.id)
-            .is("ends_at", null)
-            .order("created_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-          if (assignment?.groups) {
-            resolvedGroup = (
-              Array.isArray(assignment.groups)
-                ? assignment.groups[0]
-                : assignment.groups
-            ) as UserGroup;
-          }
+          resolvedGroup = await fetchGroupForAssignment(
+            "member_group_assignments",
+            "created_at",
+          );
         }
 
         setCurrentGroup(resolvedGroup);
