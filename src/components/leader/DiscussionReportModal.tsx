@@ -1,4 +1,10 @@
-import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
+import {
+  type ChangeEvent,
+  type Dispatch,
+  type SetStateAction,
+  useEffect,
+  useState,
+} from "react";
 import {
   Camera,
   CheckCircle,
@@ -81,6 +87,7 @@ export function DiscussionReportModal({
     isSupported: voiceSupported,
     toggleField: toggleVoiceField,
     stopDictation,
+    cancelInterimAndStop,
   } = useAmharicDictation();
 
   const [submitCoords, setSubmitCoords] = useState<{
@@ -190,6 +197,11 @@ export function DiscussionReportModal({
 
   const liveProof = initialData.liveProof;
 
+  const resolveVoiceValue = (fieldId: string, committed: string) =>
+    voiceActiveField === fieldId && voiceInterimText
+      ? appendVoiceTranscript(committed, voiceInterimText)
+      : committed;
+
   const voiceLabelProps = (
     fieldId: string,
     setter: Dispatch<SetStateAction<string>>,
@@ -203,14 +215,72 @@ export function DiscussionReportModal({
       ),
   });
 
+  const voiceFieldProps = (
+    fieldId: string,
+    committedValue: string,
+    setter: Dispatch<SetStateAction<string>>,
+    baseClassName: string,
+  ) => {
+    const isListening = voiceActiveField === fieldId;
+    return {
+      value: resolveVoiceValue(fieldId, committedValue),
+      onChange: (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        if (isListening) {
+          cancelInterimAndStop();
+        }
+        setter(e.target.value);
+      },
+      className: `${baseClassName} ${
+        isListening ? "border-[#0077BE] ring-2 ring-[#0077BE]/15" : ""
+      }`.trim(),
+    };
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const finalAgendaTopic = resolveVoiceValue("agendaTopic", agendaTopic);
+    const finalPreparedBy = resolveVoiceValue("preparedBy", preparedBy);
+    const finalInstitutionName = resolveVoiceValue(
+      "institutionName",
+      institutionName,
+    );
+    const finalIntroduction = resolveVoiceValue("introduction", introduction);
+    const finalStrengths = resolveVoiceValue(
+      "mainIdeasStrengths",
+      mainIdeasStrengths,
+    );
+    const finalWeaknesses = resolveVoiceValue(
+      "mainIdeasWeaknesses",
+      mainIdeasWeaknesses,
+    );
+    const finalQuestions = resolveVoiceValue(
+      "questionsRaised",
+      questionsRaised,
+    );
+    const finalConclusions = resolveVoiceValue(
+      "conclusionAgreements",
+      conclusionAgreements,
+    );
+    const finalDissenting = resolveVoiceValue(
+      "dissentingOpinions",
+      dissentingOpinions,
+    );
+    const finalTrendPositive = resolveVoiceValue(
+      "trendPositive",
+      trendPositive,
+    );
+    const finalTrendNegative = resolveVoiceValue(
+      "trendNegative",
+      trendNegative,
+    );
+    const finalSummary = resolveVoiceValue("summary", summary);
+
     stopDictation();
-    if (!agendaTopic.trim()) {
+    if (!finalAgendaTopic.trim()) {
       toast.error("እባክዎ የመወያያ አጀንዳ ወይም ርእስ ያስገቡ።");
       return;
     }
-    if (!preparedBy.trim()) {
+    if (!finalPreparedBy.trim()) {
       toast.error("እባክዎ ሪፖርቱን ያዘጋጀዉን አካል ስም ያስገቡ።");
       return;
     }
@@ -239,9 +309,9 @@ export function DiscussionReportModal({
       subcity,
       branch,
       year,
-      institution_name: institutionName,
-      agenda_topic: agendaTopic,
-      introduction,
+      institution_name: finalInstitutionName,
+      agenda_topic: finalAgendaTopic,
+      introduction: finalIntroduction,
       families_count: 1,
       families_discussed: discussedFemaleCount > 0 ? 1 : 0,
       families_not_discussed: discussedFemaleCount === 0 ? 1 : 0,
@@ -254,15 +324,15 @@ export function DiscussionReportModal({
       not_discussed_male_count: 0,
       not_discussed_female_count: notDiscussedFemaleCount,
       not_discussed_total_count: notDiscussedFemaleCount,
-      main_ideas_strengths: mainIdeasStrengths,
-      main_ideas_weaknesses: mainIdeasWeaknesses,
-      questions_raised: questionsRaised,
-      conclusion_agreements: conclusionAgreements,
-      dissenting_opinions: dissentingOpinions,
-      trend_positive: trendPositive,
-      trend_negative: trendNegative,
-      summary,
-      prepared_by: preparedBy,
+      main_ideas_strengths: finalStrengths,
+      main_ideas_weaknesses: finalWeaknesses,
+      questions_raised: finalQuestions,
+      conclusion_agreements: finalConclusions,
+      dissenting_opinions: finalDissenting,
+      trend_positive: finalTrendPositive,
+      trend_negative: finalTrendNegative,
+      summary: finalSummary,
+      prepared_by: finalPreparedBy,
       responsibility_role: responsibilityRole,
       signature: liveProof
         ? `PIN_VERIFIED_CROWD_${liveProof.matchStatus}`
@@ -539,9 +609,12 @@ export function DiscussionReportModal({
                       {...voiceLabelProps("institutionName", setInstitutionName)}
                     />
                     <input
-                      value={institutionName}
-                      onChange={(e) => setInstitutionName(e.target.value)}
-                      className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
+                      {...voiceFieldProps(
+                        "institutionName",
+                        institutionName,
+                        setInstitutionName,
+                        "w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]",
+                      )}
                     />
                   </div>
                 </div>
@@ -580,9 +653,12 @@ export function DiscussionReportModal({
                   />
                   <input
                     required
-                    value={agendaTopic}
-                    onChange={(e) => setAgendaTopic(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold outline-none focus:border-[#005894]"
+                    {...voiceFieldProps(
+                      "agendaTopic",
+                      agendaTopic,
+                      setAgendaTopic,
+                      "w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold outline-none focus:border-[#005894]",
+                    )}
                   />
                 </div>
                 <div>
@@ -592,9 +668,12 @@ export function DiscussionReportModal({
                   />
                   <textarea
                     rows={2}
-                    value={introduction}
-                    onChange={(e) => setIntroduction(e.target.value)}
-                    className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
+                    {...voiceFieldProps(
+                      "introduction",
+                      introduction,
+                      setIntroduction,
+                      "w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]",
+                    )}
                   />
                 </div>
               </div>
@@ -672,9 +751,12 @@ export function DiscussionReportModal({
                     <textarea
                       required
                       rows={3}
-                      value={mainIdeasStrengths}
-                      onChange={(e) => setMainIdeasStrengths(e.target.value)}
-                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
+                      {...voiceFieldProps(
+                        "mainIdeasStrengths",
+                        mainIdeasStrengths,
+                        setMainIdeasStrengths,
+                        "w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]",
+                      )}
                     />
                   </div>
                   <div>
@@ -688,9 +770,12 @@ export function DiscussionReportModal({
                     <textarea
                       required
                       rows={3}
-                      value={mainIdeasWeaknesses}
-                      onChange={(e) => setMainIdeasWeaknesses(e.target.value)}
-                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
+                      {...voiceFieldProps(
+                        "mainIdeasWeaknesses",
+                        mainIdeasWeaknesses,
+                        setMainIdeasWeaknesses,
+                        "w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]",
+                      )}
                     />
                   </div>
                   <div>
@@ -701,9 +786,12 @@ export function DiscussionReportModal({
                     <textarea
                       required
                       rows={3}
-                      value={questionsRaised}
-                      onChange={(e) => setQuestionsRaised(e.target.value)}
-                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
+                      {...voiceFieldProps(
+                        "questionsRaised",
+                        questionsRaised,
+                        setQuestionsRaised,
+                        "w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]",
+                      )}
                     />
                   </div>
                   <div>
@@ -717,9 +805,12 @@ export function DiscussionReportModal({
                     <textarea
                       required
                       rows={3}
-                      value={conclusionAgreements}
-                      onChange={(e) => setConclusionAgreements(e.target.value)}
-                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
+                      {...voiceFieldProps(
+                        "conclusionAgreements",
+                        conclusionAgreements,
+                        setConclusionAgreements,
+                        "w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]",
+                      )}
                     />
                   </div>
                   <div>
@@ -731,9 +822,12 @@ export function DiscussionReportModal({
                       )}
                     />
                     <input
-                      value={dissentingOpinions}
-                      onChange={(e) => setDissentingOpinions(e.target.value)}
-                      className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
+                      {...voiceFieldProps(
+                        "dissentingOpinions",
+                        dissentingOpinions,
+                        setDissentingOpinions,
+                        "w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]",
+                      )}
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -743,9 +837,12 @@ export function DiscussionReportModal({
                         {...voiceLabelProps("trendPositive", setTrendPositive)}
                       />
                       <input
-                        value={trendPositive}
-                        onChange={(e) => setTrendPositive(e.target.value)}
-                        className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
+                        {...voiceFieldProps(
+                          "trendPositive",
+                          trendPositive,
+                          setTrendPositive,
+                          "w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]",
+                        )}
                       />
                     </div>
                     <div>
@@ -754,9 +851,12 @@ export function DiscussionReportModal({
                         {...voiceLabelProps("trendNegative", setTrendNegative)}
                       />
                       <input
-                        value={trendNegative}
-                        onChange={(e) => setTrendNegative(e.target.value)}
-                        className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
+                        {...voiceFieldProps(
+                          "trendNegative",
+                          trendNegative,
+                          setTrendNegative,
+                          "w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]",
+                        )}
                       />
                     </div>
                   </div>
@@ -768,9 +868,12 @@ export function DiscussionReportModal({
                   />
                   <textarea
                     rows={2}
-                    value={summary}
-                    onChange={(e) => setSummary(e.target.value)}
-                    className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
+                    {...voiceFieldProps(
+                      "summary",
+                      summary,
+                      setSummary,
+                      "w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]",
+                    )}
                   />
                 </div>
               </div>
@@ -784,9 +887,12 @@ export function DiscussionReportModal({
                   />
                   <input
                     required
-                    value={preparedBy}
-                    onChange={(e) => setPreparedBy(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
+                    {...voiceFieldProps(
+                      "preparedBy",
+                      preparedBy,
+                      setPreparedBy,
+                      "w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]",
+                    )}
                   />
                 </div>
                 <div>

@@ -37,16 +37,19 @@ describe("extractSpeechResults", () => {
     expect(extracted.finalText).toBe("ሰላም");
     expect(extracted.interimText).toBe("እንዴት");
     expect(extracted.lastFinal).toBe("ሰላም");
+    expect(extracted.nextResultIndex).toBe(3);
   });
 
-  it("ignores zero-confidence ghost final results", () => {
+  it("commits zero-confidence final results commonly returned by Chrome/Edge for am-ET", () => {
     const mockResults: SpeechRecognitionResultListLike = {
-      length: 1,
-      0: { isFinal: true, length: 1, 0: { transcript: "ghost", confidence: 0 } },
+      length: 2,
+      0: { isFinal: true, length: 1, 0: { transcript: "ጥሩ ተሳትፎ ነበር", confidence: 0 } },
+      1: { isFinal: true, length: 1, 0: { transcript: "ጥሩ ተሳትፎ ነበር", confidence: 0 } },
     };
 
     const extracted = extractSpeechResults(mockResults, 0, "");
-    expect(extracted.finalText).toBe("");
-    expect(extracted.lastFinal).toBe("");
+    expect(extracted.finalText).toBe("ጥሩ ተሳትፎ ነበር");
+    expect(extracted.lastFinal).toBe("ጥሩ ተሳትፎ ነበር");
+    expect(extracted.nextResultIndex).toBe(2);
   });
 });

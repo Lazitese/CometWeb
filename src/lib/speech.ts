@@ -56,8 +56,8 @@ export function appendVoiceTranscript(
 
 /**
  * Extracts final and interim speech segments starting from `resultIndex`,
- * skipping duplicate consecutive final phrases emitted by Android Chrome
- * when recognizing Amharic (`am-ET`).
+ * accepting zero-confidence finals (common in Chrome/Edge `am-ET`) while
+ * advancing `nextResultIndex` and skipping consecutive duplicate finals.
  */
 export function extractSpeechResults(
   results: SpeechRecognitionResultListLike,
@@ -67,26 +67,34 @@ export function extractSpeechResults(
   finalText: string;
   interimText: string;
   lastFinal: string;
+  nextResultIndex: number;
 } {
   const start = Math.max(0, resultIndex);
   const finalParts: string[] = [];
   const interimParts: string[] = [];
   let lastFinal = previousFinal;
+  let nextResultIndex = start;
+  let sawInterim = false;
 
   for (let i = start; i < results.length; i++) {
     const result = results[i];
     const alt = result?.[0];
     const transcript = (alt?.transcript || "").trim().replace(/\s+/g, " ");
-    if (!transcript) continue;
 
     if (result?.isFinal) {
-      if (alt?.confidence === 0 || transcript === lastFinal) {
+      if (!sawInterim) {
+        nextResultIndex = i + 1;
+      }
+      if (!transcript || transcript === lastFinal) {
         continue;
       }
       lastFinal = transcript;
       finalParts.push(transcript);
     } else {
-      interimParts.push(transcript);
+      sawInterim = true;
+      if (transcript) {
+        interimParts.push(transcript);
+      }
     }
   }
 
@@ -94,5 +102,6 @@ export function extractSpeechResults(
     finalText: finalParts.join(" ").trim(),
     interimText: interimParts.join(" ").trim(),
     lastFinal,
+    nextResultIndex,
   };
 }

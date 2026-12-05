@@ -19,15 +19,21 @@ export function useAmharicDictation() {
   const activeFieldRef = useRef<string | null>(null);
   const appendCallbackRef = useRef<((chunk: string) => void) | null>(null);
   const lastFinalRef = useRef("");
+  const interimRef = useRef("");
+  const nextResultIndexRef = useRef(0);
   const isSupported = Boolean(getSpeechRecognitionConstructor());
 
-  const stopDictation = useCallback(() => {
-    activeFieldRef.current = null;
-    appendCallbackRef.current = null;
-    lastFinalRef.current = "";
-    setActiveField(null);
+  const flushInterim = useCallback(() => {
+    const pending = interimRef.current.trim();
+    interimRef.current = "";
     setInterimText("");
+    if (pending && pending !== lastFinalRef.current) {
+      lastFinalRef.current = pending;
+      appendCallbackRef.current?.(pending);
+    }
+  }, []);
 
+  const stopRecognitionInstance = useCallback(() => {
     const rec = recognitionRef.current;
     recognitionRef.current = null;
     if (rec) {
@@ -45,6 +51,31 @@ export function useAmharicDictation() {
       }
     }
   }, []);
+
+  const stopDictation = useCallback(() => {
+    flushInterim();
+    activeFieldRef.current = null;
+    appendCallbackRef.current = null;
+    lastFinalRef.current = "";
+    nextResultIndexRef.current = 0;
+    setActiveField(null);
+    stopRecognitionInstance();
+  }, [flushInterim, stopRecognitionInstance]);
+
+  /**
+   * Used when the user manually types into a field while its live preview is visible:
+   * drops unfinalized interim buffer without re-appending since the DOM value already has it.
+   */
+  const cancelInterimAndStop = useCallback(() => {
+    interimRef.current = "";
+    setInterimText("");
+    activeFieldRef.current = null;
+    appendCallbackRef.current = null;
+    lastFinalRef.current = "";
+    nextResultIndexRef.current = 0;
+    setActiveField(null);
+    stopRecognitionInstance();
+  }, [stopRecognitionInstance]);
 
   useEffect(() => {
     return () => {
@@ -71,12 +102,18 @@ export function useAmharicDictation() {
 
       rec.onresult = (event) => {
         if (activeFieldRef.current !== fieldId) return;
+        const startIdx = Math.max(
+          event.resultIndex ?? 0,
+          nextResultIndexRef.current,
+        );
         const extracted = extractSpeechResults(
           event.results,
-          event.resultIndex ?? 0,
+          startIdx,
           lastFinalRef.current,
         );
+        nextResultIndexRef.current = extracted.nextResultIndex;
         lastFinalRef.current = extracted.lastFinal;
+        interimRef.current = extracted.interimText;
         setInterimText(extracted.interimText);
         if (extracted.finalText) {
           appendCallbackRef.current?.(extracted.finalText);
@@ -104,8 +141,9 @@ export function useAmharicDictation() {
 
       rec.onend = () => {
         if (activeFieldRef.current !== fieldId) return;
-        setInterimText("");
+        flushInterim();
         lastFinalRef.current = "";
+        nextResultIndexRef.current = 0;
         try {
           rec.start();
         } catch {
@@ -122,7 +160,7 @@ export function useAmharicDictation() {
         stopDictation();
       }
     },
-    [stopDictation],
+    [flushInterim, stopDictation],
   );
 
   const toggleField = useCallback(
@@ -136,6 +174,8 @@ export function useAmharicDictation() {
       activeFieldRef.current = fieldId;
       appendCallbackRef.current = onAppend;
       lastFinalRef.current = "";
+      interimRef.current = "";
+      nextResultIndexRef.current = 0;
       setActiveField(fieldId);
       setInterimText("");
       startSessionForField(fieldId);
@@ -149,6 +189,7 @@ export function useAmharicDictation() {
     isSupported,
     toggleField,
     stopDictation,
+    cancelInterimAndStop,
   };
 }
 
