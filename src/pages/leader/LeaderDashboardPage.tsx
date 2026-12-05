@@ -34,6 +34,7 @@ import {
   formatEthiopianTime,
   getEthiopianCalendarParts,
 } from "@/lib/ethiopianDate";
+import { warmupFaceDetector } from "@/lib/crowdDetector";
 import {
   LeaderService,
   type GroupMemberItem,
@@ -268,6 +269,10 @@ export function LeaderDashboardPage() {
         accuracy: loc.accuracy,
       }),
     );
+    const timer = window.setTimeout(() => {
+      void warmupFaceDetector();
+    }, 1000);
+    return () => window.clearTimeout(timer);
   }, [activeMeeting]);
 
   const pendingSlides: PendingDashboardSlide[] = useMemo(() => {

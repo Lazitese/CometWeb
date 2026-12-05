@@ -11,10 +11,16 @@ import {
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import {
+  buildFaceDetectionResult,
   detectCrowdInFrame,
+  detectCrowdInVideoFrame,
+  detectTiledRegions,
   evaluateHeadcountMatch,
   HEADCOUNT_TOLERANCE,
+  mergeFaceDetectionsNms,
+  warmupFaceDetector,
   type CrowdDetectionResult,
+  type FaceDetectionBox,
   type HeadcountMatchResult,
 } from "@/lib/crowdDetector";
 import {
@@ -148,6 +154,12 @@ export function LiveCrowdCameraModal({
     setCameraError(null);
   }, [open]);
 
+  // Pre-warm AI face models immediately when modal opens
+  useEffect(() => {
+    if (!open) return;
+    void warmupFaceDetector();
+  }, [open]);
+
   // Start live WebRTC stream
   useEffect(() => {
     if (!open || capturedDataUrl) {
@@ -169,8 +181,8 @@ export function LiveCrowdCameraModal({
         const stream = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: facingMode },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
           },
           audio: false,
         });
@@ -201,41 +213,69 @@ export function LiveCrowdCameraModal({
     };
   }, [open, facingMode, retryTick, capturedDataUrl, stopCamera]);
 
-  // Continuous live frame face-only detection preview
+  // Fast adaptive live detection: continuous VIDEO pass (~110ms) + periodic horizontal tile scan for distant faces
   useEffect(() => {
     if (!open || capturedDataUrl || cameraError) return;
 
     let stopped = false;
     let busy = false;
+    let rafId = 0;
+    let lastInferenceAt = 0;
+    let lastTileScanAt = 0;
+    let cachedTileFaces: FaceDetectionBox[] = [];
 
-    const interval = setInterval(async () => {
-      if (stopped || busy) return;
+    const tick = async (now: number) => {
+      if (stopped) return;
+      rafId = window.requestAnimationFrame(tick);
+
+      if (busy || now - lastInferenceAt < 110) return;
       const video = videoRef.current;
       if (!video || video.readyState < 2 || video.videoWidth === 0) return;
 
       busy = true;
+      lastInferenceAt = now;
       try {
-        const result = await detectCrowdInFrame(video);
-        if (!stopped) {
-          setModelsReady(true);
-          setLiveDetection(result);
-          drawFaceBoxesOnCanvas(
-            overlayCanvasRef.current,
-            video.videoWidth,
-            video.videoHeight,
-            result,
-          );
+        const videoFaces = await detectCrowdInVideoFrame(
+          video,
+          performance.now(),
+        );
+        if (stopped) return;
+
+        if (now - lastTileScanAt >= 380) {
+          lastTileScanAt = now;
+          try {
+            cachedTileFaces = await detectTiledRegions(video, "horizontal");
+          } catch {
+            cachedTileFaces = [];
+          }
         }
+
+        if (stopped) return;
+        const freshTiles =
+          now - lastTileScanAt <= 650 ? cachedTileFaces : [];
+        const merged = mergeFaceDetectionsNms([...videoFaces, ...freshTiles]);
+        const result = buildFaceDetectionResult(merged);
+
+        setModelsReady(true);
+        setLiveDetection(result);
+        drawFaceBoxesOnCanvas(
+          overlayCanvasRef.current,
+          video.videoWidth,
+          video.videoHeight,
+          result,
+        );
       } catch {
         // Ignore transient frame errors while model initializes
       } finally {
         busy = false;
       }
-    }, 550);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
 
     return () => {
       stopped = true;
-      clearInterval(interval);
+      window.cancelAnimationFrame(rafId);
     };
   }, [open, capturedDataUrl, cameraError, drawFaceBoxesOnCanvas]);
 
@@ -264,7 +304,7 @@ export function LiveCrowdCameraModal({
     ctx.drawImage(video, 0, 0, width, height);
 
     try {
-      const detection = await detectCrowdInFrame(canvas);
+      const detection = await detectCrowdInFrame(canvas, { multiScale: "quad" });
       const match = evaluateHeadcountMatch(
         detection.faceCount,
         recordedAttendanceCount,
@@ -314,7 +354,7 @@ export function LiveCrowdCameraModal({
         faceCount: capturedDetection.faceCount,
         combinedCount: capturedDetection.faceCount,
         tolerance: HEADCOUNT_TOLERANCE,
-        model: "mediapipe-face-only",
+        model: "mediapipe-blaze-face-full-range",
         captureSource: "LIVE_CAMERA_ONLY",
       },
     });
