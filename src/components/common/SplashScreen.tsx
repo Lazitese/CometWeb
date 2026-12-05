@@ -5,7 +5,7 @@ export function SplashScreen({ ready }: { ready: boolean }) {
 
   useEffect(() => {
     if (!ready) return;
-    const timer = setTimeout(() => setHidden(true), 450);
+    const timer = setTimeout(() => setHidden(true), 180);
     return () => clearTimeout(timer);
   }, [ready]);
 
@@ -13,7 +13,7 @@ export function SplashScreen({ ready }: { ready: boolean }) {
 
   return (
     <div
-      className={`fixed inset-0 z-50 bg-[#F5F6F8] flex flex-col items-center justify-center gap-4 transition-opacity duration-300 ${
+      className={`fixed inset-0 z-50 bg-[#F4F8FC] flex flex-col items-center justify-center gap-4 transition-opacity duration-200 ${
         ready ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
@@ -25,7 +25,7 @@ export function SplashScreen({ ready }: { ready: boolean }) {
         />
       </div>
       <div className="text-center space-y-1">
-        <div className="text-base font-semibold tracking-tight text-[#0B1D33] font-heading">
+        <div className="text-base font-medium text-[#005894] font-heading">
           COMET Portal
         </div>
         <div className="w-24 mx-auto civic-rule rounded-full" />

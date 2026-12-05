@@ -42,7 +42,7 @@ export function PinPadInput({
           <button
             type="button"
             onClick={() => setVisible((v) => !v)}
-            className="text-xs font-medium text-slate-500 hover:text-[#113B7B] inline-flex items-center gap-1 transition-colors"
+            className="text-xs font-medium text-slate-500 hover:text-[#0077BE] inline-flex items-center gap-1 transition-colors"
           >
             {visible ? <EyeSlash size={15} /> : <Eye size={15} />}
             <span>{visible ? "ደብቅ" : "አሳይ"}</span>
@@ -88,10 +88,10 @@ export function PinPadInput({
                 key={idx}
                 className={`h-12 sm:h-14 rounded-xl border flex items-center justify-center text-lg font-medium tabular-nums transition-colors select-none ${
                   isFilled
-                    ? "border-[#113B7B] bg-[#EBF2FC] text-[#113B7B]"
+                    ? "border-[#0077BE] bg-[#E8F4FC] text-[#0077BE]"
                     : isActive
-                      ? "border-[#113B7B] bg-white ring-2 ring-[#113B7B]/15 text-slate-900"
-                      : "border-slate-900/12 bg-[#F5F7FA] text-slate-400"
+                      ? "border-[#0077BE] bg-white ring-2 ring-[#0077BE]/15 text-slate-900"
+                      : "border-slate-900/12 bg-[#F5F8FC] text-slate-400"
                 }`}
               >
                 {isFilled ? (visible ? d : "●") : ""}

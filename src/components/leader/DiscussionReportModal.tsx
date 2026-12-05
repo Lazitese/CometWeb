@@ -193,9 +193,9 @@ export function DiscussionReportModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B1D33]/55 backdrop-blur-[2px] p-0 sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#005894]/55 backdrop-blur-[2px] p-0 sm:p-4">
       <div className="bg-white rounded-t-2xl sm:rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-xl border border-slate-900/[0.08] animate-sheet-rise">
-        <div className="bg-[#0B1D33] text-white px-5 py-4 flex items-center justify-between gap-4 shrink-0">
+        <div className="bg-[#005894] text-white px-5 py-4 flex items-center justify-between gap-4 shrink-0">
           <h3 className="text-base sm:text-lg font-medium font-heading">
             የቤተሰብ ውይይት ሪፖርት ማቅረቢያ ቢጋር
           </h3>
@@ -214,7 +214,7 @@ export function DiscussionReportModal({
               <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto text-emerald-700">
                 <SealCheck size={36} weight="fill" />
               </div>
-              <h4 className="text-xl font-semibold text-[#0B1D33] font-heading">
+              <h4 className="text-xl font-semibold text-[#005894] font-heading">
                 ሪፖርቱ በተሳካ ሁኔታ ተረክቧል
               </h4>
               <p className="text-xs sm:text-sm text-slate-600">
@@ -238,7 +238,7 @@ export function DiscussionReportModal({
                 {submittedReport.detected_headcount != null && (
                   <div className="flex justify-between gap-2">
                     <span className="text-slate-500">የቀጥታ ካሜራ AI ቆጠራ</span>
-                    <span className="font-semibold text-[#0B1D33]">
+                    <span className="font-semibold text-[#005894]">
                       {submittedReport.detected_headcount} (
                       {submittedReport.headcount_match_status === "MATCHED"
                         ? "ተዛምዷል ±2"
@@ -252,7 +252,7 @@ export function DiscussionReportModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="w-full h-11 rounded-xl bg-[#0B1D33] hover:bg-[#0A3C6E] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+                className="w-full h-11 rounded-xl bg-[#0077BE] hover:bg-[#005F99] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
               >
                 <CheckCircle size={17} weight="bold" />
                 <span>ተጠናቋል (ዝጋ)</span>
@@ -275,7 +275,7 @@ export function DiscussionReportModal({
                     className="w-full sm:w-36 h-24 object-cover rounded-lg border border-white shrink-0"
                   />
                   <div className="flex-1 text-xs space-y-1">
-                    <div className="flex items-center gap-1.5 font-semibold text-sm text-[#0B1D33]">
+                    <div className="flex items-center gap-1.5 font-semibold text-sm text-[#005894]">
                       <Camera size={16} weight="bold" />
                       <span>የቀጥታ ካሜራ ማረጋገጫ ተያይዟል</span>
                     </div>
@@ -303,7 +303,7 @@ export function DiscussionReportModal({
 
               {/* 1. Administrative Info */}
               <div className="bg-slate-50/70 rounded-xl p-4 border border-slate-200/90 space-y-3">
-                <h4 className="text-sm font-semibold text-[#0B1D33]">
+                <h4 className="text-sm font-semibold text-[#005894]">
                   1. አጠቃላይ መረጃ
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -334,7 +334,7 @@ export function DiscussionReportModal({
                     <input
                       value={institutionName}
                       onChange={(e) => setInstitutionName(e.target.value)}
-                      className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                      className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
                     />
                   </div>
                 </div>
@@ -342,7 +342,7 @@ export function DiscussionReportModal({
 
               {/* 2. Topic & Introduction */}
               <div className="bg-slate-50/70 rounded-xl p-4 border border-slate-200/90 space-y-3">
-                <h4 className="text-sm font-semibold text-[#0B1D33]">
+                <h4 className="text-sm font-semibold text-[#005894]">
                   2. የመወያያ አጀንዳ እና መግቢያ
                 </h4>
                 {topics.length > 0 && (
@@ -357,7 +357,7 @@ export function DiscussionReportModal({
                         }}
                         className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
                           selectedTopicId === t.id
-                            ? "bg-[#0B1D33] text-white border-[#0B1D33]"
+                            ? "bg-[#005894] text-white border-[#005894]"
                             : "bg-white text-slate-600 border-slate-200"
                         }`}
                       >
@@ -374,7 +374,7 @@ export function DiscussionReportModal({
                     required
                     value={agendaTopic}
                     onChange={(e) => setAgendaTopic(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold outline-none focus:border-[#0B1D33]"
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold outline-none focus:border-[#005894]"
                   />
                 </div>
                 <div>
@@ -385,7 +385,7 @@ export function DiscussionReportModal({
                     rows={2}
                     value={introduction}
                     onChange={(e) => setIntroduction(e.target.value)}
-                    className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                    className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
                   />
                 </div>
               </div>
@@ -394,7 +394,7 @@ export function DiscussionReportModal({
               <div className="bg-slate-50/70 rounded-xl p-4 border border-slate-200/90 space-y-3">
                 <div className="flex items-center gap-2">
                   <UsersThree size={17} color="#059669" weight="bold" />
-                  <h4 className="text-sm font-semibold text-[#0B1D33]">
+                  <h4 className="text-sm font-semibold text-[#005894]">
                     3. የተሳታፊዎች ማትሪክስ
                   </h4>
                 </div>
@@ -448,7 +448,7 @@ export function DiscussionReportModal({
 
               {/* 4. Qualitative Sections */}
               <div className="bg-slate-50/70 rounded-xl p-4 border border-slate-200/90 space-y-3">
-                <h4 className="text-sm font-semibold text-[#0B1D33]">
+                <h4 className="text-sm font-semibold text-[#005894]">
                   4. በውይይቱ የተነሱ ዋና ዋና ነጥቦች
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -461,7 +461,7 @@ export function DiscussionReportModal({
                       rows={3}
                       value={mainIdeasStrengths}
                       onChange={(e) => setMainIdeasStrengths(e.target.value)}
-                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
                     />
                   </div>
                   <div>
@@ -473,7 +473,7 @@ export function DiscussionReportModal({
                       rows={3}
                       value={mainIdeasWeaknesses}
                       onChange={(e) => setMainIdeasWeaknesses(e.target.value)}
-                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
                     />
                   </div>
                   <div>
@@ -485,7 +485,7 @@ export function DiscussionReportModal({
                       rows={3}
                       value={questionsRaised}
                       onChange={(e) => setQuestionsRaised(e.target.value)}
-                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
                     />
                   </div>
                   <div>
@@ -497,7 +497,7 @@ export function DiscussionReportModal({
                       rows={3}
                       value={conclusionAgreements}
                       onChange={(e) => setConclusionAgreements(e.target.value)}
-                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
                     />
                   </div>
                   <div>
@@ -507,7 +507,7 @@ export function DiscussionReportModal({
                     <input
                       value={dissentingOpinions}
                       onChange={(e) => setDissentingOpinions(e.target.value)}
-                      className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                      className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -518,7 +518,7 @@ export function DiscussionReportModal({
                       <input
                         value={trendPositive}
                         onChange={(e) => setTrendPositive(e.target.value)}
-                        className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                        className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
                       />
                     </div>
                     <div>
@@ -528,7 +528,7 @@ export function DiscussionReportModal({
                       <input
                         value={trendNegative}
                         onChange={(e) => setTrendNegative(e.target.value)}
-                        className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                        className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
                       />
                     </div>
                   </div>
@@ -541,7 +541,7 @@ export function DiscussionReportModal({
                     rows={2}
                     value={summary}
                     onChange={(e) => setSummary(e.target.value)}
-                    className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                    className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
                   />
                 </div>
               </div>
@@ -556,7 +556,7 @@ export function DiscussionReportModal({
                     required
                     value={preparedBy}
                     onChange={(e) => setPreparedBy(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
                   />
                 </div>
                 <div>
@@ -575,7 +575,7 @@ export function DiscussionReportModal({
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex-1 h-11 px-5 rounded-lg bg-[#113B7B] hover:bg-[#0D2F64] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                  className="flex-1 h-11 px-5 rounded-lg bg-[#0077BE] hover:bg-[#005F99] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
                 >
                   {submitting ? (
                     <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

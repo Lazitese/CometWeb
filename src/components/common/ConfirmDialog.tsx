@@ -26,7 +26,7 @@ export function ConfirmDialog({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B1D33]/55 backdrop-blur-[2px] p-0 sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#004878]/55 backdrop-blur-[2px] p-0 sm:p-4">
       <div className="bg-white rounded-t-2xl sm:rounded-2xl max-w-md w-full overflow-hidden shadow-xl border border-slate-900/[0.08] animate-sheet-rise">
         <div className="p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between gap-3">
@@ -35,7 +35,7 @@ export function ConfirmDialog({
                 className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                   variant === "danger"
                     ? "bg-red-50 text-red-600 border border-red-200/80"
-                    : "bg-[#EBF2FC] text-[#113B7B]"
+                    : "bg-[#E8F4FC] text-[#0077BE]"
                 }`}
               >
                 <Warning size={18} weight="bold" />
@@ -48,7 +48,7 @@ export function ConfirmDialog({
               type="button"
               onClick={onCancel}
               disabled={loading}
-              className="w-8 h-8 rounded-lg bg-[#F5F7FA] hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
+              className="w-8 h-8 rounded-lg bg-[#F5F8FC] hover:bg-slate-200 flex items-center justify-center text-slate-600 transition-colors"
             >
               <X size={16} weight="bold" />
             </button>
@@ -61,7 +61,7 @@ export function ConfirmDialog({
               type="button"
               onClick={onCancel}
               disabled={loading}
-              className="flex-1 h-10 px-4 rounded-lg border border-slate-900/12 bg-white text-slate-700 font-medium text-sm hover:bg-[#F5F7FA] transition-colors disabled:opacity-50"
+              className="flex-1 h-10 px-4 rounded-lg border border-slate-900/12 bg-white text-slate-700 font-medium text-sm hover:bg-[#F5F8FC] transition-colors disabled:opacity-50"
             >
               {cancelLabel}
             </button>
@@ -72,7 +72,7 @@ export function ConfirmDialog({
               className={`flex-1 h-10 px-4 rounded-lg font-medium text-sm text-white transition-colors disabled:opacity-50 flex items-center justify-center gap-2 ${
                 variant === "danger"
                   ? "bg-red-600 hover:bg-red-700"
-                  : "bg-[#113B7B] hover:bg-[#0D2F64]"
+                  : "bg-[#0077BE] hover:bg-[#005F99]"
               }`}
             >
               {loading ? (

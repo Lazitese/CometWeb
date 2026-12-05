@@ -11,6 +11,7 @@ import {
 } from "@phosphor-icons/react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNotifications } from "@/contexts/NotificationsContext";
+import { ProsperityHeaderCard } from "@/components/common/ProsperityHeaderCard";
 import { MemberService } from "@/services/memberService";
 
 export function MemberDashboardPage() {
@@ -38,28 +39,26 @@ export function MemberDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="min-w-0">
-          <div className="text-xs text-slate-500 truncate">
-            {currentGroup?.name || "የብልጽግና ቤተሰብ"}
-          </div>
-          <h1 className="text-xl sm:text-2xl font-semibold text-[#0B1D33] font-heading mt-0.5">
-            የአባል የዕለቱ መነሻ
-          </h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => navigate("/member/notifications")}
-          className="hidden lg:inline-flex relative w-10 h-10 rounded-xl bg-white border border-slate-200/90 hover:bg-slate-50 text-slate-700 items-center justify-center transition-colors shrink-0"
-          aria-label="Notifications"
-        >
-          <Bell size={18} weight="bold" />
-          {unreadCount > 0 && (
-            <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-red-600 ring-2 ring-white" />
-          )}
-        </button>
-      </div>
+      <ProsperityHeaderCard
+        title="የአባል የዕለቱ መነሻ"
+        subtitle={currentGroup?.name || "የብልጽግና ቤተሰብ"}
+        actions={
+          <button
+            type="button"
+            onClick={() => navigate("/member/notifications")}
+            className="hidden lg:inline-flex items-center gap-2 h-9 px-3 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-medium transition-colors"
+            aria-label="Notifications"
+          >
+            <Bell size={16} weight="regular" />
+            <span>ማሳወቂያዎች</span>
+            {unreadCount > 0 && (
+              <span className="px-1.5 py-0.5 rounded bg-white text-[#005F99] text-[10px] font-medium tabular-nums">
+                {unreadCount}
+              </span>
+            )}
+          </button>
+        }
+      />
 
       {/* Main Content Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -72,10 +71,10 @@ export function MemberDashboardPage() {
             </div>
           ) : isNoMeeting ? (
             <div className="bg-white rounded-2xl border border-slate-200/90 p-8 sm:p-10 text-center space-y-3 shadow-xs">
-              <div className="w-14 h-14 rounded-xl bg-[#EEF3F8] border border-slate-200/70 mx-auto flex items-center justify-center text-[#0A3C6E]">
+              <div className="w-14 h-14 rounded-xl bg-[#E8F4FC] border border-slate-200/70 mx-auto flex items-center justify-center text-[#0077BE]">
                 <CalendarBlank size={28} weight="duotone" />
               </div>
-              <h2 className="text-base font-semibold text-[#0B1D33] font-heading">
+              <h2 className="text-base font-medium text-slate-900 font-heading">
                 ዛሬ ስብሰባ የለም
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto">
@@ -84,13 +83,12 @@ export function MemberDashboardPage() {
             </div>
           ) : isUpcoming ? (
             <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs">
-              <div className="civic-rule" />
               <div className="p-5 sm:p-6 space-y-4">
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#B87D0B]">
                   <Clock size={14} weight="bold" />
                   <span>በቅርብ የሚካሄድ ስብሰባ</span>
                 </span>
-                <h2 className="text-lg sm:text-xl font-semibold text-[#0B1D33] font-heading">
+                <h2 className="text-lg sm:text-xl font-medium text-slate-900 font-heading">
                   {meeting?.title || "የመደበኛ ስብሰባ"}
                 </h2>
                 <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-500 tabular-nums">
@@ -107,7 +105,7 @@ export function MemberDashboardPage() {
                 <button
                   type="button"
                   onClick={() => navigate("/member/scan")}
-                  className="w-full h-12 rounded-xl bg-[#0B1D33] hover:bg-[#0A3C6E] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+                  className="w-full h-12 rounded-xl bg-[#0077BE] hover:bg-[#005F99] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors"
                 >
                   <span>ዝርዝሩን ይመልከቱ</span>
                   <ArrowRight size={16} weight="bold" />
@@ -115,15 +113,13 @@ export function MemberDashboardPage() {
               </div>
             </div>
           ) : isActive ? (
-            <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs">
-              <div className="h-[3px] bg-emerald-600" />
+            <div className="bg-white rounded-2xl border border-emerald-200 overflow-hidden shadow-xs">
               <div className="p-5 sm:p-6 space-y-4">
-                <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700">
-                  <span className="w-2 h-2 rounded-full bg-emerald-600" />
-                  <span>አሁን በመካሄድ ላይ ነው</span>
+                <div className="text-xs font-medium text-emerald-700">
+                  አሁን በመካሄድ ላይ ነው
                 </div>
                 <div className="space-y-1">
-                  <h2 className="text-xl font-semibold text-[#0B1D33] font-heading">
+                  <h2 className="text-xl font-medium text-slate-900 font-heading">
                     {meeting?.title || "የመደበኛ ስብሰባ"}
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
@@ -133,7 +129,7 @@ export function MemberDashboardPage() {
                 <button
                   type="button"
                   onClick={() => navigate("/member/scan")}
-                  className="w-full h-12 rounded-xl bg-[#0B1D33] hover:bg-[#0A3C6E] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+                  className="w-full h-12 rounded-xl bg-[#0077BE] hover:bg-[#005F99] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors"
                 >
                   <QrCode size={18} weight="bold" />
                   <span>የመግቢያ QR ቃኝ</span>
@@ -142,14 +138,13 @@ export function MemberDashboardPage() {
             </div>
           ) : isVerified ? (
             <div className="bg-white rounded-2xl border border-emerald-200 overflow-hidden shadow-xs">
-              <div className="h-[3px] bg-emerald-600" />
               <div className="p-5 sm:p-6 space-y-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700 shrink-0">
                     <SealCheck size={22} weight="fill" />
                   </div>
                   <div>
-                    <h2 className="text-base sm:text-lg font-semibold text-[#0B1D33] font-heading">
+                    <h2 className="text-base sm:text-lg font-medium text-slate-900 font-heading">
                       መግቢያዎ ተረጋግጧል
                     </h2>
                     <p className="text-xs text-slate-500">
@@ -158,7 +153,7 @@ export function MemberDashboardPage() {
                   </div>
                 </div>
                 <div className="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 flex items-center justify-between gap-2">
-                  <span className="font-semibold text-sm text-slate-900 truncate">
+                  <span className="font-medium text-sm text-slate-900 truncate">
                     {meeting?.title}
                   </span>
                   <span className="text-xs font-medium text-emerald-700 shrink-0">
@@ -168,7 +163,7 @@ export function MemberDashboardPage() {
                 <button
                   type="button"
                   onClick={() => navigate("/member/scan")}
-                  className="w-full h-11 rounded-xl bg-[#EEF3F8] hover:bg-slate-200/80 border border-slate-200 text-[#0B1D33] font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+                  className="w-full h-11 rounded-xl bg-[#E8F4FC] hover:bg-slate-200/80 border border-slate-200 text-slate-900 font-medium text-sm flex items-center justify-center gap-2 transition-colors"
                 >
                   <QrCode size={17} weight="bold" />
                   <span>የመውጫ QR ቃኝ</span>
@@ -187,7 +182,7 @@ export function MemberDashboardPage() {
                   <Key size={18} weight="bold" />
                 </div>
                 <div>
-                  <div className="text-sm font-semibold text-[#0B1D33]">
+                  <div className="text-sm font-medium text-slate-900">
                     ባለ 4 አሃዝ የመገኘት PIN
                   </div>
                   <div className="text-xs text-slate-500">
@@ -198,23 +193,18 @@ export function MemberDashboardPage() {
                 </div>
               </div>
               <span
-                className={`inline-flex items-center gap-1.5 text-xs font-medium shrink-0 ${
+                className={`text-xs font-medium shrink-0 ${
                   member?.has_pin ? "text-emerald-700" : "text-[#B87D0B]"
                 }`}
               >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    member?.has_pin ? "bg-emerald-600" : "bg-[#B87D0B]"
-                  }`}
-                />
-                <span>{member?.has_pin ? "ዝግጁ" : "PIN የለም"}</span>
+                {member?.has_pin ? "ዝግጁ" : "PIN የለም"}
               </span>
             </div>
 
             <button
               type="button"
               onClick={() => navigate("/member/profile")}
-              className="w-full h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/70 text-[#0B1D33] text-xs font-semibold transition-colors"
+              className="w-full h-10 rounded-xl bg-slate-100 hover:bg-slate-200/80 border border-slate-200/70 text-slate-900 text-xs font-semibold transition-colors"
             >
               {member?.has_pin
                 ? "PIN ለመቀየር ወደ መገለጫ ሂድ"
@@ -228,14 +218,14 @@ export function MemberDashboardPage() {
             className="w-full text-left bg-white rounded-2xl border border-slate-200/90 hover:border-slate-300 p-5 flex items-center justify-between shadow-xs transition-colors"
           >
             <div>
-              <div className="text-sm font-semibold text-[#0B1D33]">
+              <div className="text-sm font-semibold text-slate-900">
                 የመገኘት ታሪክ ይመልከቱ
               </div>
               <div className="text-xs text-slate-500 mt-0.5">
                 ያለፉ ስብሰባዎች እና የቆይታ ሰዓት
               </div>
             </div>
-            <ArrowRight size={17} className="text-[#0A3C6E]" weight="bold" />
+            <ArrowRight size={17} className="text-[#0077BE]" weight="bold" />
           </button>
         </aside>
       </div>

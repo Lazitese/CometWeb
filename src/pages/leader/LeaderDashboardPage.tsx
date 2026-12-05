@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
+  ArrowsClockwise,
   Bell,
   CalendarBlank,
   Camera,
@@ -14,9 +15,9 @@ import {
   FileText,
   Key,
   MagnifyingGlass,
-  MapPin,
   Play,
   QrCode,
+  ShieldCheck,
   UsersThree,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -60,6 +61,7 @@ export function LeaderDashboardPage() {
   const { unreadCount } = useNotifications();
 
   const [slideIndex, setSlideIndex] = useState(0);
+  const [checkingAgenda, setCheckingAgenda] = useState(false);
   const [rosterSearch, setRosterSearch] = useState("");
   const [startModalOpen, setStartModalOpen] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<DiscussionTopic | null>(
@@ -86,7 +88,7 @@ export function LeaderDashboardPage() {
 
   const groupId = currentGroup?.id || "";
 
-  const { data: dashboardData, isLoading } = useQuery({
+  const { data: dashboardData, isLoading, refetch } = useQuery({
     queryKey: ["leader-dashboard", groupId],
     enabled: Boolean(groupId),
     queryFn: async () => {
@@ -272,6 +274,29 @@ export function LeaderDashboardPage() {
     setStartModalOpen(true);
   };
 
+  const handleRefreshAgenda = async () => {
+    setCheckingAgenda(true);
+    try {
+      const result = await refetch();
+      const refreshedTopics = result.data?.topics || [];
+      if (refreshedTopics.length === 0) {
+        toast.info(
+          locale === "am"
+            ? "አዲስ አጀንዳ ገና አልተላከም — ከዋና አስተዳዳሪ በመጠበቅ ላይ"
+            : "No new official agenda yet from Super Admin",
+        );
+      } else {
+        toast.success(
+          locale === "am"
+            ? `${refreshedTopics.length} ይፋዊ አጀንዳ ተገኝቷል`
+            : `${refreshedTopics.length} agenda(s) loaded`,
+        );
+      }
+    } finally {
+      setTimeout(() => setCheckingAgenda(false), 320);
+    }
+  };
+
   const handlePinVerified = (memberId: string, createdPinFirst: boolean) => {
     setLocalAttOverride((prev) => ({
       ...prev,
@@ -326,7 +351,7 @@ export function LeaderDashboardPage() {
   if (isLoading) {
     return (
       <div className="py-24 flex flex-col items-center justify-center gap-3">
-        <span className="w-8 h-8 border-2 border-slate-300 border-t-[#113B7B] rounded-full animate-spin" />
+        <span className="w-8 h-8 border-2 border-slate-300 border-t-[#0077BE] rounded-full animate-spin" />
         <span className="text-sm text-slate-500">
           {locale === "am" ? "በመጫን ላይ..." : "Loading workspace..."}
         </span>
@@ -358,7 +383,7 @@ export function LeaderDashboardPage() {
 
         <div className="flex items-center gap-2.5 shrink-0">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-900/[0.08] text-xs">
-            <span className="font-medium text-[#113B7B] tabular-nums">
+            <span className="font-medium text-[#0077BE] tabular-nums">
               {ethiopicDay}
             </span>
             <span className="text-slate-500">{ethiopicMonth}</span>
@@ -378,73 +403,69 @@ export function LeaderDashboardPage() {
         </div>
       </div>
 
-      {/* HERO COMMAND CARD — Solid Brand Navy Surface */}
-      <section className="rounded-2xl bg-[#0B1D33] border border-slate-900/10 text-white overflow-hidden">
-        <div className="p-5 sm:p-6 space-y-5">
-          {/* Status + Pager Row */}
-          <div className="flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2">
-              {isMeetingActive ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-xs font-medium text-emerald-100">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  <span>
-                    {locale === "am" ? "ቀጥታ ስብሰባ በሂደት ላይ" : "Live session"}
-                  </span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#113B7B] border border-white/10 text-xs font-medium text-blue-100">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#E5B84B]" />
-                  <span>
-                    {locale === "am" ? "የዕለቱ ይፋዊ አጀንዳ" : "Official agenda"}
-                  </span>
-                </span>
+      {/* HERO AGENDA CARD — Deep Prosperity Royal Blue + Clean Top-Right Seal */}
+      <section className="relative rounded-2xl bg-[#005894] border border-[#05386B] shadow-sm text-white overflow-hidden animate-card-enter">
+        {/* Static Concentric Prosperity Sunrise Arcs centered on Top-Right Seal */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 320 320"
+          fill="none"
+          className="pointer-events-none absolute -right-14 -top-14 sm:-right-16 sm:-top-16 w-[224px] sm:w-[300px] h-[224px] sm:h-[300px] text-white/[0.12]"
+        >
+          <circle cx="160" cy="160" r="68" stroke="currentColor" strokeWidth="1" />
+          <circle cx="160" cy="160" r="102" stroke="currentColor" strokeWidth="1" />
+          <circle cx="160" cy="160" r="138" stroke="currentColor" strokeWidth="1" />
+        </svg>
+
+        <div className="relative z-10 p-5 sm:p-6 space-y-4">
+          {/* Upper Grid: Direct Headline + Description Left | Bigger Circular Seal at Top-Right Corner */}
+          <div className="grid grid-cols-[1fr_auto] items-start gap-x-4 sm:gap-x-6 gap-y-2.5">
+            <div
+              key={currentSlide ? currentSlide.id : "waiting-agenda"}
+              className="col-start-1 row-start-1 min-w-0 space-y-2 animate-agenda-swap"
+            >
+              {isMeetingActive && (
+                <div className="text-xs font-medium text-emerald-200 tabular-nums">
+                  {locale === "am"
+                    ? `ቀጥታ ስብሰባ · ${verifiedCount}/${roster.length} ተገኝተዋል`
+                    : `Live session · ${verifiedCount}/${roster.length} checked in`}
+                </div>
               )}
 
-              <span className="inline-flex lg:hidden items-center gap-1 px-2.5 py-1 rounded-md bg-white/[0.08] border border-white/10 text-[11px] text-slate-200 tabular-nums">
-                {ethiopicDay} {ethiopicMonth}
-              </span>
+              <h2 className="text-[19px] sm:text-xl lg:text-2xl font-medium text-white font-heading leading-snug">
+                {isMeetingActive
+                  ? activeMeeting?.title || "የዛሬው ስብሰባ"
+                  : (currentSlide as DiscussionTopic | undefined)?.title ||
+                    (locale === "am"
+                      ? "አዲስ የውይይት አጀንዳ ከአስተዳዳሪ በመጠበቅ ላይ"
+                      : "Waiting for official agenda from Admin")}
+              </h2>
+
+              <p className="hidden sm:block text-sm text-sky-50/85 leading-relaxed line-clamp-2 max-w-2xl">
+                {isMeetingActive
+                  ? locale === "am"
+                    ? `${verifiedCount} ከ ${roster.length} አባላት በQR ወይም በPIN ተረጋግጠዋል`
+                    : `${verifiedCount} of ${roster.length} members checked in via QR or PIN`
+                  : (currentSlide as DiscussionTopic | undefined)?.description ||
+                    (locale === "am"
+                      ? "ስብሰባ የሚጀመረው በዋና አስተዳዳሪ የተላከ አጀንዳ ሲኖር ብቻ ነው።"
+                      : "Meetings can be launched once Super Admin publishes an agenda.")}
+              </p>
             </div>
 
-            {slides.length > 1 && (
-              <div className="flex items-center gap-1 bg-white/[0.08] border border-white/10 rounded-lg p-1">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSlideIndex((i) => (i > 0 ? i - 1 : slides.length - 1))
-                  }
-                  className="w-7 h-7 rounded-md hover:bg-white/15 flex items-center justify-center text-white transition-colors"
-                  aria-label="Previous"
-                >
-                  <CaretLeft size={14} weight="bold" />
-                </button>
-                <span className="text-xs font-mono text-slate-200 px-2 tabular-nums">
-                  {slideIndex + 1}/{slides.length}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSlideIndex((i) => (i + 1) % slides.length)
-                  }
-                  className="w-7 h-7 rounded-md hover:bg-white/15 flex items-center justify-center text-white transition-colors"
-                  aria-label="Next"
-                >
-                  <CaretRight size={14} weight="bold" />
-                </button>
+            {/* Bigger Official Prosperity Emblem fitted cleanly into the Top-Right Corner */}
+            <div className="col-start-2 row-start-1 justify-self-end self-start -mt-1 -mr-1 sm:-mt-1.5 sm:-mr-1.5 shrink-0">
+              <div className="w-20 h-20 sm:w-[108px] sm:h-[108px] rounded-full bg-white shadow-md ring-2 ring-white/40 overflow-hidden flex items-center justify-center">
+                <img
+                  src="/images/govlogo.jpeg"
+                  alt="Prosperity Party"
+                  className="w-full h-full object-cover rounded-full"
+                />
               </div>
-            )}
-          </div>
+            </div>
 
-          {/* Headline & Subtitle */}
-          <div className="space-y-1.5 max-w-3xl">
-            <h2 className="text-lg sm:text-xl lg:text-2xl font-medium text-white font-heading leading-snug">
-              {isMeetingActive
-                ? activeMeeting?.title || "የዛሬው ስብሰባ"
-                : (currentSlide as DiscussionTopic | undefined)?.title ||
-                  (locale === "am"
-                    ? "አዲስ የውይይት አጀንዳ ከአስተዳዳሪ በመጠበቅ ላይ"
-                    : "Waiting for official agenda from Admin")}
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed line-clamp-2">
+            {/* Mobile full-width description row */}
+            <p className="sm:hidden col-span-2 text-xs text-sky-50/90 leading-relaxed line-clamp-2">
               {isMeetingActive
                 ? locale === "am"
                   ? `${verifiedCount} ከ ${roster.length} አባላት በQR ወይም በPIN ተረጋግጠዋል`
@@ -456,40 +477,73 @@ export function LeaderDashboardPage() {
             </p>
           </div>
 
+          {slides.length > 1 && (
+            <div className="inline-flex items-center gap-1 bg-white/15 border border-white/25 rounded-lg p-0.5">
+              <button
+                type="button"
+                onClick={() =>
+                  setSlideIndex((i) => (i > 0 ? i - 1 : slides.length - 1))
+                }
+                className="w-7 h-7 rounded-md hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-[background-color,transform] duration-150"
+                aria-label="Previous"
+              >
+                <CaretLeft size={14} weight="bold" />
+              </button>
+              <span className="text-xs font-mono text-white px-2 tabular-nums">
+                {slideIndex + 1}/{slides.length}
+              </span>
+              <button
+                type="button"
+                onClick={() =>
+                  setSlideIndex((i) => (i + 1) % slides.length)
+                }
+                className="w-7 h-7 rounded-md hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-[background-color,transform] duration-150"
+                aria-label="Next"
+              >
+                <CaretRight size={14} weight="bold" />
+              </button>
+            </div>
+          )}
+
           {/* Admin Uploaded Document Bar */}
           {activeHeroDoc && (
             <button
               type="button"
               onClick={() => setPreviewDoc(activeHeroDoc)}
-              className="w-full sm:w-auto inline-flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-left transition-colors"
+              className="group w-full sm:w-auto inline-flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/22 border border-white/25 active:scale-[0.99] text-left transition-[background-color,transform] duration-150"
             >
               <span className="flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-lg bg-[#E5B84B] text-[#0B1D33] flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-lg bg-[#F5C451] text-[#004A7C] flex items-center justify-center shrink-0">
                   <FilePdf size={17} weight="fill" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[11px] text-slate-300">
+                  <span className="block text-[11px] text-sky-50/85">
                     {locale === "am"
                       ? "ከአስተዳዳሪ የተላከ ሰነድ"
                       : "Admin briefing doc"}
                   </span>
-                  <span className="block text-xs font-medium text-white truncate max-w-[220px] sm:max-w-[340px]">
+                  <span className="block text-xs font-medium text-white truncate max-w-[200px] sm:max-w-[340px]">
                     {activeHeroDoc.documentName || activeHeroDoc.title}
                   </span>
                 </span>
               </span>
-              <span className="px-2.5 py-1 rounded-md bg-white text-[#0B1D33] text-xs font-medium shrink-0">
-                {locale === "am" ? "ሰነድ አሳይ" : "Open doc"}
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white text-[#005F99] text-xs font-medium shrink-0">
+                <span>{locale === "am" ? "ሰነድ አሳይ" : "Open doc"}</span>
+                <CaretRight
+                  size={12}
+                  weight="bold"
+                  className="group-hover:translate-x-0.5 transition-transform duration-150"
+                />
               </span>
             </button>
           )}
 
-          {/* Live Progress Strip OR 1-Tap Official Session Launch */}
+          {/* Live Progress Strip OR 1-Tap Launch / Minimal Sync Footer */}
           {isMeetingActive ? (
             <div className="space-y-3 pt-1">
-              <div className="rounded-xl bg-white/[0.06] border border-white/10 p-3.5 space-y-2">
+              <div className="rounded-xl bg-white/12 border border-white/20 p-3.5 space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-slate-200">
+                  <span className="text-sky-50/90">
                     {locale === "am"
                       ? "የተሳታፊዎች ማረጋገጫ ሂደት"
                       : "Verified attendance progress"}
@@ -498,9 +552,9 @@ export function LeaderDashboardPage() {
                     {verifiedCount} / {roster.length} ({attendancePct}%)
                   </span>
                 </div>
-                <div className="h-2 rounded-full bg-white/15 overflow-hidden">
+                <div className="h-2 rounded-full bg-white/20 overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-emerald-400 transition-[width] duration-300"
+                    className="h-full rounded-full bg-emerald-400 transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
                     style={{ width: `${attendancePct}%` }}
                   />
                 </div>
@@ -510,7 +564,7 @@ export function LeaderDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setHubOpen(true)}
-                  className="h-11 px-4 rounded-lg bg-white hover:bg-slate-100 text-[#0B1D33] font-medium text-sm flex items-center justify-center gap-2 transition-colors"
+                  className="h-11 px-4 rounded-xl bg-white hover:bg-sky-50 active:scale-[0.985] text-[#005F99] font-medium text-sm flex items-center justify-center gap-2 shadow-sm transition-[background-color,transform] duration-150"
                 >
                   <Key size={16} weight="bold" />
                   <span>
@@ -520,7 +574,7 @@ export function LeaderDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setQrOpen(true)}
-                  className="h-11 px-4 rounded-lg bg-[#113B7B] hover:bg-[#194A96] border border-white/15 text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors"
+                  className="h-11 px-4 rounded-xl bg-white/15 hover:bg-white/22 active:scale-[0.985] border border-white/25 text-white font-medium text-sm flex items-center justify-center gap-2 transition-[background-color,transform] duration-150"
                 >
                   <QrCode size={16} weight="bold" />
                   <span>{locale === "am" ? "QR ኮድ አሳይ" : "Broadcast QR"}</span>
@@ -528,7 +582,7 @@ export function LeaderDashboardPage() {
                 <button
                   type="button"
                   onClick={() => setEndConfirmOpen(true)}
-                  className="h-11 px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-[#062417] font-medium text-sm flex items-center justify-center gap-2 transition-colors"
+                  className="h-11 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.985] text-white font-medium text-sm flex items-center justify-center gap-2 transition-[background-color,transform] duration-150"
                 >
                   <Camera size={16} weight="fill" />
                   <span>
@@ -537,42 +591,79 @@ export function LeaderDashboardPage() {
                 </button>
               </div>
             </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+          ) : topics.length > 0 ? (
+            <div className="pt-3.5 border-t border-white/20 flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
-                disabled={topics.length === 0}
                 onClick={() =>
                   handleOpenStart(currentSlide as DiscussionTopic | undefined)
                 }
-                className="h-11 px-5 rounded-lg bg-white hover:bg-slate-100 text-[#0B1D33] font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="group h-11 px-5 rounded-xl bg-white hover:bg-sky-50 active:scale-[0.985] text-[#005894] font-medium text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-[background-color,transform] duration-150"
               >
-                <Play size={15} weight="fill" className="text-[#113B7B]" />
+                <Play
+                  size={15}
+                  weight="fill"
+                  className="text-[#005894] group-hover:translate-x-0.5 transition-transform duration-150"
+                />
                 <span>
                   {locale === "am" ? "ስብሰባ ጀምር" : "Start official session"}
                 </span>
               </button>
 
-              {topics.length === 0 && (
-                <span className="text-xs text-slate-300">
+              <span className="text-xs text-sky-50/85">
+                {locale === "am"
+                  ? "ከዋና አስተዳዳሪ የተላከ ዝግጁ አጀንዳ"
+                  : "Published by Super Admin"}
+              </span>
+            </div>
+          ) : (
+            <div className="pt-3.5 border-t border-white/20 flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex items-center gap-1.5 text-xs text-sky-50/90">
+                <ShieldCheck
+                  size={15}
+                  weight="fill"
+                  className="text-[#F5C451] shrink-0"
+                />
+                <span>
                   {locale === "am"
                     ? "አዲስ ስብሰባ መፍጠር የሚችለው ዋና አስተዳዳሪ ብቻ ነው"
                     : "Only Super Admin creates meeting agendas"}
                 </span>
-              )}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleRefreshAgenda}
+                disabled={checkingAgenda}
+                className="group h-9 px-3.5 rounded-xl bg-white hover:bg-sky-50 active:scale-[0.97] text-xs font-medium text-[#005894] inline-flex items-center gap-1.5 shadow-sm transition-[background-color,transform] duration-150 shrink-0 disabled:opacity-60"
+              >
+                <ArrowsClockwise
+                  size={14}
+                  weight="bold"
+                  className={
+                    checkingAgenda
+                      ? "animate-spin"
+                      : "group-hover:rotate-90 transition-transform duration-300"
+                  }
+                />
+                <span>{locale === "am" ? "አጀንዳ አድስ" : "Refresh"}</span>
+              </button>
             </div>
           )}
         </div>
       </section>
 
       {/* FAST 4-ACTION COMMAND STRIP */}
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <section
+        className="grid grid-cols-2 lg:grid-cols-4 gap-3 animate-card-enter"
+        style={{ animationDelay: "50ms" }}
+      >
         <button
           type="button"
           onClick={() =>
             isMeetingActive ? setHubOpen(true) : handleOpenStart(topics[0])
           }
-          className="text-left rounded-2xl bg-[#113B7B] hover:bg-[#0D2F64] border border-slate-900/10 text-white p-4 flex flex-col justify-between gap-3 transition-colors"
+          className="group text-left rounded-2xl bg-[#005894] hover:bg-[#004A7A] active:scale-[0.985] border border-[#05386B] text-white p-4 flex flex-col justify-between gap-3 transition-[background-color,transform] duration-150"
         >
           <div className="flex items-center justify-between">
             <span className="w-9 h-9 rounded-lg bg-white/15 text-white flex items-center justify-center">
@@ -582,7 +673,11 @@ export function LeaderDashboardPage() {
                 <Play size={18} weight="fill" />
               )}
             </span>
-            <ArrowRight size={15} weight="bold" className="text-blue-200" />
+            <ArrowRight
+              size={15}
+              weight="bold"
+              className="text-sky-100 group-hover:translate-x-0.5 transition-transform duration-150"
+            />
           </div>
           <div>
             <div className="text-sm font-medium text-white font-heading">
@@ -594,7 +689,7 @@ export function LeaderDashboardPage() {
                   ? "ስብሰባ አስጀምር"
                   : "Launch Session"}
             </div>
-            <div className="text-[11px] text-blue-100 tabular-nums mt-0.5">
+            <div className="text-[11px] text-sky-100 tabular-nums mt-0.5">
               {isMeetingActive
                 ? `${verifiedCount}/${roster.length} verified`
                 : topics.length > 0
@@ -611,10 +706,10 @@ export function LeaderDashboardPage() {
         <button
           type="button"
           onClick={() => navigate("/leader/meetings")}
-          className="text-left rounded-2xl bg-white hover:border-[#113B7B]/40 border border-slate-900/[0.08] p-4 flex flex-col justify-between gap-3 transition-colors"
+          className="text-left rounded-2xl bg-white hover:border-[#0077BE]/35 active:scale-[0.985] border border-slate-900/[0.08] p-4 flex flex-col justify-between gap-3 transition-[border-color,transform] duration-150"
         >
           <div className="flex items-center justify-between">
-            <span className="w-9 h-9 rounded-lg bg-[#EBF2FC] text-[#113B7B] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-[#E8F4FC] text-[#0077BE] flex items-center justify-center">
               <CalendarBlank size={18} weight="fill" />
             </span>
             <span className="text-lg font-medium text-slate-900 tabular-nums font-heading">
@@ -640,10 +735,10 @@ export function LeaderDashboardPage() {
         <button
           type="button"
           onClick={() => navigate("/leader/group")}
-          className="text-left rounded-2xl bg-white hover:border-[#113B7B]/40 border border-slate-900/[0.08] p-4 flex flex-col justify-between gap-3 transition-colors"
+          className="text-left rounded-2xl bg-white hover:border-[#0077BE]/35 active:scale-[0.985] border border-slate-900/[0.08] p-4 flex flex-col justify-between gap-3 transition-[border-color,transform] duration-150"
         >
           <div className="flex items-center justify-between">
-            <span className="w-9 h-9 rounded-lg bg-[#EBF2FC] text-[#113B7B] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-[#E8F4FC] text-[#0077BE] flex items-center justify-center">
               <UsersThree size={18} weight="fill" />
             </span>
             <span className="text-lg font-medium text-slate-900 tabular-nums font-heading">
@@ -667,10 +762,10 @@ export function LeaderDashboardPage() {
         <button
           type="button"
           onClick={() => navigate("/leader/reports")}
-          className="text-left rounded-2xl bg-white hover:border-[#113B7B]/40 border border-slate-900/[0.08] p-4 flex flex-col justify-between gap-3 transition-colors"
+          className="text-left rounded-2xl bg-white hover:border-[#0077BE]/35 active:scale-[0.985] border border-slate-900/[0.08] p-4 flex flex-col justify-between gap-3 transition-[border-color,transform] duration-150"
         >
           <div className="flex items-center justify-between">
-            <span className="w-9 h-9 rounded-lg bg-[#EBF2FC] text-[#113B7B] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-[#E8F4FC] text-[#0077BE] flex items-center justify-center">
               <FileText size={18} weight="fill" />
             </span>
             <span className="text-lg font-medium text-slate-900 tabular-nums font-heading">
@@ -689,7 +784,10 @@ export function LeaderDashboardPage() {
       </section>
 
       {/* MAIN WORKSPACE — Member roster hidden on mobile homepage (< lg) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div
+        className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start animate-card-enter"
+        style={{ animationDelay: "100ms" }}
+      >
         {/* LEFT (Desktop only - 7 cols): Searchable Quick Check-In / Member Directory */}
         <section className="hidden lg:block lg:col-span-7 bg-white rounded-2xl border border-slate-900/[0.08] overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-900/[0.06] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -717,7 +815,7 @@ export function LeaderDashboardPage() {
             <button
               type="button"
               onClick={() => navigate("/leader/group")}
-              className="text-xs font-medium text-[#113B7B] hover:underline inline-flex items-center gap-1 self-start sm:self-auto"
+              className="text-xs font-medium text-[#0077BE] hover:underline inline-flex items-center gap-1 self-start sm:self-auto"
             >
               <span>
                 {locale === "am"
@@ -729,7 +827,7 @@ export function LeaderDashboardPage() {
           </div>
 
           <div className="px-5 pt-3.5 pb-2">
-            <div className="flex items-center gap-2.5 h-10 px-3 rounded-lg bg-[#F5F7FA] border border-slate-900/[0.08] focus-within:bg-white focus-within:border-[#113B7B] transition-colors">
+            <div className="flex items-center gap-2.5 h-10 px-3 rounded-lg bg-[#F5F8FC] border border-slate-900/[0.08] focus-within:bg-white focus-within:border-[#0077BE] transition-colors">
               <MagnifyingGlass size={15} className="text-slate-400" />
               <input
                 type="text"
@@ -737,8 +835,8 @@ export function LeaderDashboardPage() {
                 onChange={(e) => setRosterSearch(e.target.value)}
                 placeholder={
                   locale === "am"
-                    ? "በስም ወይም መለያ ፈልግ..."
-                    : "Search member by name or ID..."
+                    ? "በስም ወይም መለያ ፈልግ"
+                    : "Search member by name or ID"
                 }
                 className="flex-1 bg-transparent text-xs sm:text-sm outline-none text-slate-900 placeholder:text-slate-400"
               />
@@ -760,14 +858,14 @@ export function LeaderDashboardPage() {
                 return (
                   <div
                     key={m.id}
-                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#F5F7FA]/70 transition-colors"
+                    className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-[#F5F8FC]/80 transition-colors"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div
                         className={`w-9 h-9 rounded-lg flex items-center justify-center text-xs font-medium shrink-0 ${
                           isVerified
                             ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                            : "bg-[#EBF2FC] text-[#113B7B]"
+                            : "bg-[#E8F4FC] text-[#0077BE]"
                         }`}
                       >
                         {m.full_name.charAt(0)}
@@ -796,7 +894,7 @@ export function LeaderDashboardPage() {
                           <button
                             type="button"
                             onClick={() => setPinTarget(m)}
-                            className="h-8 px-3 rounded-lg bg-[#113B7B] hover:bg-[#0D2F64] text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
+                            className="h-8 px-3 rounded-lg bg-[#0077BE] hover:bg-[#005F99] text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors"
                           >
                             <Key size={13} weight="bold" />
                             <span>
@@ -832,67 +930,82 @@ export function LeaderDashboardPage() {
           )}
         </section>
 
-        {/* RIGHT (Full width on mobile, 5 cols on desktop): Group Overview */}
+        {/* RIGHT (Full width on mobile, 5 cols on desktop): Dark Prosperity Royal Blue Family Overview */}
         <aside className="lg:col-span-5 space-y-4">
-          {/* Family Overview Dark Navy Card */}
-          <div className="rounded-2xl bg-[#0B1D33] border border-slate-900/10 text-white p-5 space-y-4">
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="text-[11px] text-slate-300">
-                  {locale === "am" ? "የቤተሰብ መረጃና ምጣኔ" : "Family overview"}
-                </div>
-                <h3 className="text-base font-medium font-heading mt-0.5">
+          <div className="relative rounded-2xl bg-[#005894] border border-[#05386B] shadow-sm text-white overflow-hidden">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 240 240"
+              fill="none"
+              className="pointer-events-none absolute -right-12 -top-12 w-44 h-44 text-white/[0.11]"
+            >
+              <circle cx="120" cy="120" r="56" stroke="currentColor" strokeWidth="1" />
+              <circle cx="120" cy="120" r="92" stroke="currentColor" strokeWidth="1" />
+            </svg>
+            <div className="relative z-10 p-5 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="text-lg font-medium text-white font-heading">
                   {currentGroup?.name || "የብልጽግና ቤተሰብ"}
                 </h3>
-              </div>
-              <span
-                className={`px-2.5 py-1 rounded-md text-[11px] font-medium tabular-nums ${
-                  isFamilyOptimal
-                    ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/25"
-                    : "bg-[#C4880D]/25 text-[#FDE68A] border border-[#E5B84B]/25"
-                }`}
-              >
-                {roster.length} / 35
-              </span>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-[11px] text-slate-300">
-                <span>
-                  {locale === "am"
-                    ? "የብልጽግና መደበኛ ምጣኔ (11–35)"
-                    : "Standard capacity (11–35)"}
-                </span>
-                <span className="tabular-nums font-medium text-white">
-                  {familyPct}%
-                </span>
-              </div>
-              <div className="h-2 rounded-full bg-white/15 overflow-hidden">
-                <div
-                  className={`h-full rounded-full ${
-                    isFamilyOptimal ? "bg-emerald-400" : "bg-[#E5B84B]"
+                <span
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium tabular-nums shrink-0 ${
+                    isFamilyOptimal
+                      ? "bg-white text-[#005894]"
+                      : "bg-[#F5C451] text-[#05386B]"
                   }`}
-                  style={{ width: `${familyPct}%` }}
-                />
+                >
+                  {roster.length} / 35
+                </span>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 gap-2 pt-2 border-t border-white/10 text-xs text-slate-200">
-              {currentGroup?.meeting_day && (
-                <div className="flex items-center gap-2">
-                  <Clock size={14} className="text-[#E5B84B] shrink-0" />
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs text-sky-50/90">
                   <span>
-                    {currentGroup.meeting_day}
-                    {currentGroup.meeting_time
-                      ? ` · ${currentGroup.meeting_time}`
-                      : ""}
+                    {locale === "am"
+                      ? "የብልጽግና መደበኛ ምጣኔ (11–35)"
+                      : "Standard capacity (11–35)"}
+                  </span>
+                  <span className="tabular-nums font-medium text-white">
+                    {familyPct}%
                   </span>
                 </div>
-              )}
-              {currentGroup?.meeting_place && (
-                <div className="flex items-center gap-2">
-                  <MapPin size={14} className="text-[#E5B84B] shrink-0" />
-                  <span className="truncate">{currentGroup.meeting_place}</span>
+                <div className="h-2 rounded-full bg-white/20 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      isFamilyOptimal ? "bg-emerald-400" : "bg-[#F5C451]"
+                    }`}
+                    style={{ width: `${familyPct}%` }}
+                  />
+                </div>
+              </div>
+
+              {(currentGroup?.meeting_day || currentGroup?.meeting_place) && (
+                <div className="grid grid-cols-1 gap-2 pt-3 border-t border-white/20 text-xs text-sky-50/90">
+                  {currentGroup?.meeting_day && (
+                    <div className="flex items-center gap-2">
+                      <Clock
+                        size={14}
+                        className="text-sky-100 shrink-0"
+                        weight="regular"
+                      />
+                      <span>
+                        {currentGroup.meeting_day}
+                        {currentGroup.meeting_time
+                          ? ` · ${currentGroup.meeting_time}`
+                          : ""}
+                      </span>
+                    </div>
+                  )}
+                  {currentGroup?.meeting_place && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-sky-100/80 shrink-0">
+                        {locale === "am" ? "ቦታ፦" : "Venue:"}
+                      </span>
+                      <span className="truncate text-white">
+                        {currentGroup.meeting_place}
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

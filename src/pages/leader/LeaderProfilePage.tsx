@@ -14,6 +14,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
 import { useNotifications } from "@/contexts/NotificationsContext";
+import { ProsperityHeaderCard } from "@/components/common/ProsperityHeaderCard";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { EditProfileModal } from "@/components/shared/EditProfileModal";
 
@@ -33,52 +34,48 @@ export function LeaderProfilePage() {
 
   return (
     <div className="space-y-5 max-w-3xl">
-      {/* Solid Brand Navy Profile Hero Card */}
-      <div className="rounded-2xl bg-[#0B1D33] border border-slate-900/10 text-white p-5 sm:p-6 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4 min-w-0">
-          {profile?.avatar_url ? (
+      {/* Prosperity Blue Profile Header Card with Top-Right Logo */}
+      <ProsperityHeaderCard
+        leading={
+          profile?.avatar_url ? (
             <img
               src={profile.avatar_url}
               alt="Avatar"
-              className="w-16 h-16 rounded-2xl object-cover border border-white/25 shrink-0"
+              className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover ring-2 ring-white/30 shrink-0"
             />
           ) : (
-            <div className="w-16 h-16 rounded-2xl bg-[#113B7B] border border-white/20 text-white flex items-center justify-center text-2xl font-medium shrink-0">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/15 border border-white/25 text-white flex items-center justify-center text-2xl font-medium shrink-0">
               {(profile?.full_name || user?.email || "L")
                 .charAt(0)
                 .toUpperCase()}
             </div>
-          )}
-
-          <div className="min-w-0 space-y-1.5">
-            <h1 className="text-lg sm:text-xl font-medium text-white truncate font-heading">
-              {profile?.full_name || user?.email || "ሰብሳቢ"}
-            </h1>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md bg-white/12 border border-white/15 text-white text-xs font-medium">
-                <ShieldCheck size={13} weight="fill" className="text-[#E5B84B]" />
-                <span>{t.roleLeader}</span>
+          )
+        }
+        title={profile?.full_name || user?.email || "ሰብሳቢ"}
+        subtitle={
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1">
+              <ShieldCheck size={14} weight="regular" className="text-sky-100" />
+              <span>{t.roleLeader}</span>
+            </span>
+            {profile?.unique_member_id && (
+              <span className="font-mono tabular-nums text-sky-100/80">
+                {profile.unique_member_id}
               </span>
-              {profile?.unique_member_id && (
-                <span className="text-xs text-slate-300 font-mono tabular-nums">
-                  {profile.unique_member_id}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setEditOpen(true)}
-          className="h-10 px-3.5 rounded-lg bg-white hover:bg-slate-100 text-[#0B1D33] inline-flex items-center gap-1.5 text-xs font-medium transition-colors shrink-0"
-        >
-          <PencilSimple size={15} weight="bold" />
-          <span className="hidden sm:inline">
-            {locale === "am" ? "አድስ" : "Edit"}
+            )}
           </span>
-        </button>
-      </div>
+        }
+        actions={
+          <button
+            type="button"
+            onClick={() => setEditOpen(true)}
+            className="h-9 px-3.5 rounded-lg bg-white hover:bg-sky-50 text-[#005F99] inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
+          >
+            <PencilSimple size={15} weight="bold" />
+            <span>{locale === "am" ? "መገለጫ አድስ" : "Edit profile"}</span>
+          </button>
+        }
+      />
 
       {/* Account Info */}
       <div className="space-y-2">
@@ -87,8 +84,8 @@ export function LeaderProfilePage() {
         </h3>
         <div className="bg-white rounded-2xl border border-slate-900/[0.08] divide-y divide-slate-900/[0.06]">
           <div className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#EBF2FC] text-[#113B7B] flex items-center justify-center shrink-0">
-              <Phone size={18} weight="bold" />
+            <div className="w-9 h-9 rounded-lg bg-[#F5F8FC] text-slate-500 flex items-center justify-center shrink-0">
+              <Phone size={18} weight="regular" />
             </div>
             <div>
               <div className="text-xs text-slate-500">{t.phoneNumber}</div>
@@ -100,8 +97,8 @@ export function LeaderProfilePage() {
           </div>
 
           <div className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#EBF2FC] text-[#113B7B] flex items-center justify-center shrink-0">
-              <UsersThree size={18} weight="bold" />
+            <div className="w-9 h-9 rounded-lg bg-[#F5F8FC] text-slate-500 flex items-center justify-center shrink-0">
+              <UsersThree size={18} weight="regular" />
             </div>
             <div>
               <div className="text-xs text-slate-500">{t.assignedGroup}</div>
@@ -113,8 +110,8 @@ export function LeaderProfilePage() {
 
           {profile?.unique_member_id && (
             <div className="p-4 flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-[#EBF2FC] text-[#113B7B] flex items-center justify-center shrink-0">
-                <IdentificationCard size={18} weight="bold" />
+              <div className="w-9 h-9 rounded-lg bg-[#F5F8FC] text-slate-500 flex items-center justify-center shrink-0">
+                <IdentificationCard size={18} weight="regular" />
               </div>
               <div>
                 <div className="text-xs text-slate-500">{t.memberIdBadge}</div>
@@ -136,17 +133,17 @@ export function LeaderProfilePage() {
           <button
             type="button"
             onClick={() => setLocale(locale === "am" ? "en" : "am")}
-            className="w-full p-4 flex items-center justify-between hover:bg-[#F5F7FA] transition-colors"
+            className="w-full p-4 flex items-center justify-between hover:bg-[#F5F8FC] transition-colors"
           >
             <span className="flex items-center gap-3">
-              <span className="w-9 h-9 rounded-lg bg-[#EBF2FC] text-[#113B7B] flex items-center justify-center">
-                <Translate size={18} weight="bold" />
+              <span className="w-9 h-9 rounded-lg bg-[#F5F8FC] text-slate-500 flex items-center justify-center">
+                <Translate size={18} weight="regular" />
               </span>
               <span className="text-sm font-medium text-slate-900">
                 {t.languagePreference}
               </span>
             </span>
-            <span className="text-xs font-medium text-[#113B7B]">
+            <span className="text-xs font-medium text-[#0077BE]">
               {locale === "am" ? "አማርኛ" : "English"}
             </span>
           </button>
@@ -154,11 +151,11 @@ export function LeaderProfilePage() {
           <button
             type="button"
             onClick={() => navigate("/leader/notifications")}
-            className="w-full p-4 flex items-center justify-between hover:bg-[#F5F7FA] transition-colors"
+            className="w-full p-4 flex items-center justify-between hover:bg-[#F5F8FC] transition-colors"
           >
             <span className="flex items-center gap-3">
-              <span className="w-9 h-9 rounded-lg bg-[#EBF2FC] text-[#113B7B] flex items-center justify-center">
-                <Bell size={18} weight="bold" />
+              <span className="w-9 h-9 rounded-lg bg-[#F5F8FC] text-slate-500 flex items-center justify-center">
+                <Bell size={18} weight="regular" />
               </span>
               <span className="text-sm font-medium text-slate-900">
                 {t.notifications}

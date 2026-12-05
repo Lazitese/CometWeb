@@ -101,11 +101,11 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#0B1D33] lg:bg-white flex flex-col lg:grid lg:grid-cols-2">
-      {/* Left Form Column (Desktop) / Stacked Navy Band + Sheet (Mobile) */}
+    <div className="min-h-screen bg-[#005894] lg:bg-white flex flex-col lg:grid lg:grid-cols-2">
+      {/* Left Form Column (Desktop) / Stacked Prosperity Band + Sheet (Mobile) */}
       <div className="flex flex-col flex-1 min-h-screen lg:justify-between lg:px-14 lg:py-8">
-        {/* Mobile Navy Header Band (< lg) */}
-        <div className="lg:hidden bg-[#0B1D33] text-white px-5 pt-5 pb-9">
+        {/* Mobile Prosperity Royal Blue Header Band (< lg) */}
+        <div className="lg:hidden bg-[#005894] text-white px-5 pt-5 pb-9">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="w-8 h-8 rounded-lg bg-white p-1 flex items-center justify-center shrink-0">
@@ -116,46 +116,39 @@ export function LoginPage() {
                 />
               </div>
               <div className="leading-tight">
-                <span className="block text-base font-medium tracking-tight font-heading">
+                <span className="block text-base font-medium font-heading">
                   COMET
                 </span>
-                <span className="block text-[11px] text-slate-300">
+                <span className="block text-[11px] text-sky-100/80">
                   {isAm ? "የቤተሰብ መሪ ፖርታል" : "Family Leader Portal"}
                 </span>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-white p-0.5 overflow-hidden border border-white/20">
+              <div className="w-8 h-8 rounded-full bg-white overflow-hidden ring-1 ring-white/30">
                 <img
                   src="/images/govlogo.jpeg"
                   alt="Prosperity Party"
-                  className="w-full h-full object-contain rounded-full"
+                  className="w-full h-full object-cover rounded-full"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => setLocale(isAm ? "en" : "am")}
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-white/15 bg-white/10 text-xs font-medium text-white hover:bg-white/15 transition-colors"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-white/20 bg-white/10 text-xs font-medium text-white hover:bg-white/15 transition-colors"
               >
-                <Translate size={14} weight="bold" />
+                <Translate size={14} weight="regular" />
                 <span>{isAm ? "EN" : "አማ"}</span>
               </button>
             </div>
           </div>
 
-          <div className="mt-6 space-y-2">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-[#113B7B] border border-white/10 text-[11px] text-blue-100">
-              <span>
-                {isAm
-                  ? "አቃቂ ቃሊቲ ክ/ከተማ · የሴቶች ክንፍ"
-                  : "Akaki Kality · Women's Wing"}
-              </span>
-            </div>
+          <div className="mt-6 space-y-1.5">
             <h1 className="text-[22px] font-medium leading-snug text-white font-heading">
               {isAm ? "ወደ መሪ መለያዎ ይግቡ" : "Log in to your account"}
             </h1>
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-xs text-sky-100/85 leading-relaxed">
               {isAm
                 ? "የስብሰባ ክትትል፣ QR ማረጋገጫ እና የቤተሰብ ሪፖርት መቆጣጠሪያ"
                 : "Manage official sessions, verified turnout, and family reports"}
@@ -171,7 +164,7 @@ export function LoginPage() {
               alt="COMET"
               className="w-7 h-7 object-contain"
             />
-            <span className="text-[19px] font-medium tracking-tight text-slate-900 font-heading">
+            <span className="text-[19px] font-medium text-slate-900 font-heading">
               COMET
             </span>
           </div>
@@ -181,17 +174,17 @@ export function LoginPage() {
             onClick={() => setLocale(isAm ? "en" : "am")}
             className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-900/10 bg-white text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors"
           >
-            <Translate size={14} weight="bold" className="text-[#113B7B]" />
+            <Translate size={14} weight="regular" className="text-slate-500" />
             <span>{isAm ? "EN" : "አማ"}</span>
           </button>
         </header>
 
         {/* Form Card Body */}
-        <div className="flex-1 bg-white rounded-t-[24px] lg:rounded-none -mt-4 lg:mt-0 px-5 pt-6 pb-6 sm:px-10 lg:p-0 flex flex-col justify-between lg:justify-center shadow-[0_-8px_24px_rgba(11,29,51,0.16)] lg:shadow-none">
+        <div className="flex-1 bg-white rounded-t-3xl lg:rounded-none -mt-4 lg:mt-0 px-5 pt-6 pb-6 sm:px-10 lg:p-0 flex flex-col justify-between lg:justify-center shadow-[0_-4px_16px_rgba(15,23,42,0.08)] lg:shadow-none">
           <main className="w-full max-w-[360px] mx-auto lg:my-auto lg:py-8">
             {/* Desktop Heading */}
             <div className="hidden lg:block space-y-1.5">
-              <h1 className="text-[26px] font-medium tracking-tight text-slate-900 font-heading">
+              <h1 className="text-[26px] font-medium text-slate-900 font-heading">
                 {isAm ? "ወደ መለያዎ ይግቡ" : "Log in to your account"}
               </h1>
               <p className="text-sm text-slate-500">
@@ -199,16 +192,6 @@ export function LoginPage() {
                   ? "እባክዎ የቤተሰብ መሪ መረጃዎን ያስገቡ"
                   : "Please enter your family leader details"}
               </p>
-            </div>
-
-            {/* Mobile Form Header Strip */}
-            <div className="lg:hidden flex items-center justify-between pb-3 mb-4 border-b border-slate-900/[0.06]">
-              <span className="text-sm font-medium text-slate-900">
-                {isAm ? "የመሪ መግቢያ" : "Leader credentials"}
-              </span>
-              <span className="text-[11px] font-medium text-[#113B7B] bg-[#EBF2FC] px-2 py-0.5 rounded">
-                {isAm ? "ፈጣን መግቢያ" : "Secure sign in"}
-              </span>
             </div>
 
             {errorMessage && (
@@ -225,7 +208,7 @@ export function LoginPage() {
                 >
                   {isAm ? "ስልክ ቁጥር" : "Phone number"}
                 </label>
-                <div className="flex items-center gap-2.5 h-12 lg:h-11 px-3.5 rounded-lg border border-slate-900/12 bg-[#F8FAFC] focus-within:bg-white focus-within:border-[#113B7B] focus-within:ring-2 focus-within:ring-[#113B7B]/15 transition-colors">
+                <div className="flex items-center gap-2.5 h-12 lg:h-11 px-3.5 rounded-lg border border-slate-900/12 bg-[#F8FAFC] focus-within:bg-white focus-within:border-[#0077BE] focus-within:ring-2 focus-within:ring-[#0077BE]/15 transition-colors">
                   <DeviceMobile
                     size={17}
                     className="text-slate-400 shrink-0"
@@ -252,7 +235,7 @@ export function LoginPage() {
                 >
                   {isAm ? "የይለፍ ቃል" : "Password"}
                 </label>
-                <div className="flex items-center gap-2.5 h-12 lg:h-11 px-3.5 rounded-lg border border-slate-900/12 bg-[#F8FAFC] focus-within:bg-white focus-within:border-[#113B7B] focus-within:ring-2 focus-within:ring-[#113B7B]/15 transition-colors">
+                <div className="flex items-center gap-2.5 h-12 lg:h-11 px-3.5 rounded-lg border border-slate-900/12 bg-[#F8FAFC] focus-within:bg-white focus-within:border-[#0077BE] focus-within:ring-2 focus-within:ring-[#0077BE]/15 transition-colors">
                   <LockKey
                     size={17}
                     className="text-slate-400 shrink-0"
@@ -287,7 +270,7 @@ export function LoginPage() {
                   <span
                     className={`w-4 h-4 rounded-[4px] flex items-center justify-center border transition-colors ${
                       rememberMe
-                        ? "bg-[#113B7B] border-[#113B7B] text-white"
+                        ? "bg-[#0077BE] border-[#0077BE] text-white"
                         : "border-slate-300 bg-white"
                     }`}
                   >
@@ -301,7 +284,7 @@ export function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowForgotCard(true)}
-                  className="text-[#113B7B] hover:text-[#0B1D33] font-medium hover:underline transition-colors"
+                  className="text-[#0077BE] hover:text-[#005294] font-medium hover:underline transition-colors"
                 >
                   {isAm ? "የይለፍ ቃል ረሱ?" : "Forgot password"}
                 </button>
@@ -310,7 +293,7 @@ export function LoginPage() {
               <button
                 type="submit"
                 disabled={submitting || isLoading}
-                className="w-full h-12 lg:h-11 mt-2 rounded-lg bg-[#113B7B] hover:bg-[#0D2F64] text-white text-sm font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                className="w-full h-12 lg:h-11 mt-2 rounded-lg bg-[#0077BE] hover:bg-[#005294] active:scale-[0.985] text-white text-sm font-medium flex items-center justify-center gap-2 transition-[background-color,transform] duration-150 disabled:opacity-50"
               >
                 {submitting ? (
                   <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -324,9 +307,9 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => setShowForgotCard(true)}
-              className="w-full mt-5 p-3 rounded-xl bg-[#F5F7FA] hover:bg-[#ECEFF4] border border-slate-900/[0.06] flex items-center gap-3 text-left transition-colors"
+              className="w-full mt-5 p-3 rounded-xl bg-[#F5F8FC] hover:bg-[#EBF5FF] border border-slate-900/[0.06] flex items-center gap-3 text-left transition-colors"
             >
-              <div className="w-9 h-9 rounded-lg bg-[#EBF2FC] text-[#113B7B] flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-[#EBF5FF] text-[#0077BE] flex items-center justify-center shrink-0">
                 <UserCircleGear size={18} weight="regular" />
               </div>
               <div className="min-w-0 flex-1">
@@ -358,9 +341,9 @@ export function LoginPage() {
         </footer>
       </div>
 
-      {/* Right Solid Navy Brand Showcase Panel + Angled Tablet Preview (Desktop lg+) */}
+      {/* Right Prosperity Royal Blue Brand Showcase Panel + Angled Tablet Preview (Desktop lg+) */}
       <div className="hidden lg:flex p-4 pl-0">
-        <div className="relative w-full h-full rounded-[20px] bg-[#0B1D33] border border-slate-900/10 overflow-hidden flex flex-col p-10 xl:p-11 select-none">
+        <div className="relative w-full h-full rounded-[20px] bg-[#005894] border border-[#05386B] overflow-hidden flex flex-col p-10 xl:p-11 select-none">
           {/* Top Partner Seal & Headline */}
           <div className="relative z-10 max-w-[340px] space-y-4">
             <div className="inline-flex items-center gap-3">
@@ -375,13 +358,13 @@ export function LoginPage() {
                 <div className="text-xs font-medium">
                   {isAm ? "ብልፅግና ፓርቲ" : "Prosperity Party"}
                 </div>
-                <div className="text-[11px] text-slate-300">
+                <div className="text-[11px] text-sky-100/80">
                   {isAm ? "አቃቂ ቃሊቲ የሴቶች ክንፍ" : "Akaki Kality Women's Wing"}
                 </div>
               </div>
             </div>
 
-            <h2 className="text-[28px] xl:text-[32px] font-medium tracking-tight leading-[1.2] text-white font-heading">
+            <h2 className="text-[28px] xl:text-[32px] font-medium leading-[1.2] text-white font-heading">
               {isAm ? (
                 <>
                   የተደራጀና የተጠናከረ
@@ -400,7 +383,7 @@ export function LoginPage() {
 
           {/* Tilted Tablet Preview */}
           <div className="relative flex-1 min-h-[420px]">
-            <div className="absolute left-[18%] xl:left-[20%] top-[22%] w-[560px] xl:w-[600px] -rotate-[25deg] origin-top-left bg-[#091224] p-2.5 rounded-[24px] shadow-[0_28px_60px_-12px_rgba(4,12,28,0.65)] ring-1 ring-white/15">
+            <div className="absolute left-[18%] xl:left-[20%] top-[22%] w-[560px] xl:w-[600px] -rotate-[25deg] origin-top-left bg-[#042E5A] p-2.5 rounded-[24px] shadow-[0_28px_60px_-12px_rgba(2,28,58,0.55)] ring-1 ring-white/20">
               <div className="bg-white rounded-[16px] overflow-hidden flex min-h-[440px] text-slate-900">
                 {/* Inside Tablet: Mini Sidebar */}
                 <div className="w-[136px] border-r border-slate-100 bg-white p-3 flex flex-col justify-between shrink-0">
@@ -420,7 +403,7 @@ export function LoginPage() {
                       <div className="px-2 pb-0.5 text-[9px] font-medium text-slate-400">
                         Workspace
                       </div>
-                      <div className="flex items-center gap-2 px-2 py-1.5 rounded-md bg-[#EBF2FC] text-[10px] font-medium text-[#113B7B]">
+                      <div className="flex items-center gap-2 px-2 py-1.5 rounded-md bg-[#EBF5FF] text-[10px] font-medium text-[#0077BE]">
                         <House size={11} weight="fill" />
                         <span>Dashboard</span>
                       </div>
@@ -474,13 +457,13 @@ export function LoginPage() {
                 </div>
 
                 {/* Inside Tablet: Main Workspace */}
-                <div className="flex-1 bg-[#F5F7FA] p-3.5 space-y-3 min-w-0">
+                <div className="flex-1 bg-[#F5F8FC] p-3.5 space-y-3 min-w-0">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 bg-white border border-slate-900/[0.08] rounded-md px-2 py-1 text-[9px] text-slate-400 w-32">
                       <MagnifyingGlass size={10} />
-                      <span>Search member...</span>
+                      <span>Search member</span>
                     </div>
-                    <span className="text-[9px] font-medium px-2 py-0.5 rounded bg-[#EBF2FC] text-[#113B7B] shrink-0">
+                    <span className="text-[9px] text-slate-500 shrink-0 tabular-nums">
                       ወረዳ 09 · የቤተሰብ መዝገብ
                     </span>
                   </div>
@@ -490,7 +473,7 @@ export function LoginPage() {
                       Family Session Overview
                     </div>
                     <div className="text-[9px] text-slate-500">
-                      Manage official agendas &amp; verified turnout
+                      Official agendas and verified turnout
                     </div>
                   </div>
 
@@ -500,12 +483,9 @@ export function LoginPage() {
                       <div className="text-[9px] text-slate-500">
                         Session Attendance
                       </div>
-                      <div className="flex items-baseline gap-2 mt-0.5">
+                      <div className="mt-0.5">
                         <span className="text-lg font-medium text-slate-900 tabular-nums">
                           18/19
-                        </span>
-                        <span className="text-[9px] font-medium text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded">
-                          +6% turnout
                         </span>
                       </div>
                     </div>
@@ -513,7 +493,7 @@ export function LoginPage() {
                       <div className="text-[9px] text-slate-400">
                         AI Headcount
                       </div>
-                      <div className="text-[10px] font-medium text-[#113B7B] tabular-nums">
+                      <div className="text-[10px] font-medium text-[#0077BE] tabular-nums">
                         18 · Matched
                       </div>
                     </div>
@@ -600,7 +580,7 @@ export function LoginPage() {
                       <div className="text-[9px] font-medium text-slate-800">
                         Admin Agenda
                       </div>
-                      <div className="text-[8px] text-[#113B7B] mt-0.5 font-medium">
+                      <div className="text-[8px] text-[#0077BE] mt-0.5 font-medium">
                         Document attached
                       </div>
                     </div>
@@ -615,7 +595,7 @@ export function LoginPage() {
       {/* Contact Main Leader Modal (Opened on Forgot Password click) */}
       {showForgotCard && (
         <div
-          className="fixed inset-0 z-50 bg-[#0B1D33]/60 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-50 bg-[#05386B]/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setShowForgotCard(false)}
         >
           <div

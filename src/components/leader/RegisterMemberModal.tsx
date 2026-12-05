@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Key, MapPin, Phone, ShieldCheck, User, UserPlus, X } from "@phosphor-icons/react";
+import { Compass, Key, Phone, ShieldCheck, User, UserPlus, X } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { PinPadInput } from "@/components/common/PinPadInput";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
@@ -142,17 +142,17 @@ export function RegisterMemberModal({
   return (
     <>
       <div
-        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B1D33]/55 backdrop-blur-[2px] p-0 sm:p-4"
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#004878]/55 backdrop-blur-[2px] p-0 sm:p-4"
         onClick={handleClose}
       >
         <div
           className="bg-white rounded-t-2xl sm:rounded-2xl max-w-2xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-xl border border-slate-900/[0.08] animate-sheet-rise"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Solid Brand Navy Header */}
-          <div className="bg-[#0B1D33] text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
+          {/* Prosperity Royal Blue Header */}
+          <div className="bg-[#005894] text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-lg bg-[#113B7B] border border-white/15 flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-[#0077BE] border border-white/15 flex items-center justify-center shrink-0">
                 <UserPlus size={18} weight="bold" />
               </div>
               <div className="min-w-0">
@@ -187,7 +187,7 @@ export function RegisterMemberModal({
                 <label className="block text-xs font-medium text-slate-600 mb-1">
                   ሙሉ ስም *
                 </label>
-                <div className="flex items-center gap-2 border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] focus-within:bg-white focus-within:border-[#113B7B] transition-colors">
+                <div className="flex items-center gap-2 border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] focus-within:bg-white focus-within:border-[#0077BE] transition-colors">
                   <User size={15} className="text-slate-400" />
                   <input
                     required
@@ -207,7 +207,7 @@ export function RegisterMemberModal({
                   value={grandfatherName}
                   onChange={(e) => setGrandfatherName(e.target.value)}
                   placeholder="የአያት ስም"
-                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] focus:bg-white focus:border-[#113B7B] text-sm outline-none transition-colors"
+                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] focus:bg-white focus:border-[#0077BE] text-sm outline-none transition-colors"
                 />
               </div>
             </div>
@@ -224,7 +224,7 @@ export function RegisterMemberModal({
                     onClick={() => setRoleInFamily(r)}
                     className={`px-3 h-8 rounded-lg text-xs font-medium border transition-colors ${
                       roleInFamily === r
-                        ? "bg-[#113B7B] text-white border-[#113B7B]"
+                        ? "bg-[#0077BE] text-white border-[#0077BE]"
                         : "bg-[#F5F7FA] text-slate-600 border-slate-900/[0.08] hover:bg-slate-200/70"
                     }`}
                   >
@@ -252,7 +252,7 @@ export function RegisterMemberModal({
                       onClick={() => setGender(g.id)}
                       className={`h-10 rounded-lg text-xs font-medium border transition-colors ${
                         gender === g.id
-                          ? "bg-[#113B7B] text-white border-[#113B7B]"
+                          ? "bg-[#0077BE] text-white border-[#0077BE]"
                           : "bg-[#F5F7FA] text-slate-600 border-slate-900/[0.08]"
                       }`}
                     >
@@ -271,7 +271,7 @@ export function RegisterMemberModal({
                   value={age}
                   onChange={(e) => setAge(e.target.value)}
                   placeholder="25"
-                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] text-sm outline-none focus:bg-white focus:border-[#113B7B] tabular-nums"
+                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] text-sm outline-none focus:bg-white focus:border-[#0077BE] tabular-nums"
                 />
               </div>
 
@@ -283,7 +283,7 @@ export function RegisterMemberModal({
                   value={ethnicity}
                   onChange={(e) => setEthnicity(e.target.value)}
                   placeholder="አማራ፣ ኦሮሞ..."
-                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] text-sm outline-none focus:bg-white focus:border-[#113B7B]"
+                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] text-sm outline-none focus:bg-white focus:border-[#0077BE]"
                 />
               </div>
             </div>
@@ -297,7 +297,7 @@ export function RegisterMemberModal({
                   value={educationLevel}
                   onChange={(e) => setEducationLevel(e.target.value)}
                   placeholder="8፣ 10፣ 12"
-                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] text-sm outline-none focus:bg-white focus:border-[#113B7B]"
+                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] text-sm outline-none focus:bg-white focus:border-[#0077BE]"
                 />
               </div>
               <div>
@@ -308,7 +308,7 @@ export function RegisterMemberModal({
                   value={educationType}
                   onChange={(e) => setEducationType(e.target.value)}
                   placeholder="ቀለም፣ ሙያ"
-                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] text-sm outline-none focus:bg-white focus:border-[#113B7B]"
+                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] text-sm outline-none focus:bg-white focus:border-[#0077BE]"
                 />
               </div>
               <div>
@@ -319,7 +319,7 @@ export function RegisterMemberModal({
                   value={membershipYear}
                   onChange={(e) => setMembershipYear(e.target.value)}
                   placeholder="2014"
-                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] text-sm outline-none focus:bg-white focus:border-[#113B7B] tabular-nums"
+                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] text-sm outline-none focus:bg-white focus:border-[#0077BE] tabular-nums"
                 />
               </div>
               <div>
@@ -329,7 +329,7 @@ export function RegisterMemberModal({
                 <input
                   value={membershipLevel}
                   onChange={(e) => setMembershipLevel(e.target.value)}
-                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] text-sm outline-none focus:bg-white focus:border-[#113B7B]"
+                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] text-sm outline-none focus:bg-white focus:border-[#0077BE]"
                 />
               </div>
               <div>
@@ -340,14 +340,14 @@ export function RegisterMemberModal({
                   type="number"
                   value={monthlyFee}
                   onChange={(e) => setMonthlyFee(e.target.value)}
-                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] text-sm outline-none focus:bg-white focus:border-[#113B7B] tabular-nums"
+                  className="w-full border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] text-sm outline-none focus:bg-white focus:border-[#0077BE] tabular-nums"
                 />
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1">
                   ስልክ ቁጥር
                 </label>
-                <div className="flex items-center gap-2 border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] focus-within:bg-white focus-within:border-[#113B7B]">
+                <div className="flex items-center gap-2 border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] focus-within:bg-white focus-within:border-[#0077BE]">
                   <Phone size={15} className="text-slate-400" />
                   <input
                     type="tel"
@@ -364,8 +364,8 @@ export function RegisterMemberModal({
               <label className="block text-xs font-medium text-slate-600 mb-1">
                 ወረዳ
               </label>
-              <div className="flex items-center gap-2 border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] focus-within:bg-white focus-within:border-[#113B7B]">
-                <MapPin size={15} className="text-slate-400" />
+              <div className="flex items-center gap-2 border border-slate-900/12 rounded-lg px-3 h-10 bg-[#F5F7FA] focus-within:bg-white focus-within:border-[#0077BE]">
+                <Compass size={15} weight="regular" className="text-slate-400" />
                 <input
                   value={woreda}
                   onChange={(e) => setWoreda(e.target.value)}
@@ -376,9 +376,9 @@ export function RegisterMemberModal({
             </div>
 
             {/* 4-Digit Numeric PIN Enrollment Section */}
-            <div className="rounded-xl bg-[#EBF2FC] border border-[#113B7B]/15 p-4 space-y-4">
+            <div className="rounded-xl bg-[#E8F4FC] border border-[#0077BE]/15 p-4 space-y-4">
               <div className="flex items-center gap-2.5">
-                <Key size={17} color="#113B7B" weight="bold" />
+                <Key size={17} color="#0077BE" weight="bold" />
                 <div>
                   <h4 className="text-sm font-medium text-slate-900">
                     የአባሉ ባለ 4 አሃዝ የመገኘት PIN *
@@ -406,7 +406,7 @@ export function RegisterMemberModal({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full h-11 rounded-lg bg-[#113B7B] hover:bg-[#0D2F64] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+              className="w-full h-11 rounded-lg bg-[#0077BE] hover:bg-[#005F99] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
             >
               {submitting ? (
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

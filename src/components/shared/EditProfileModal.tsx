@@ -144,14 +144,14 @@ export function EditProfileModal({ open, onClose }: EditProfileModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B1D33]/55 backdrop-blur-[2px] p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#004878]/55 backdrop-blur-[2px] p-0 sm:p-4"
       onClick={onClose}
     >
       <div
         className="bg-white rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-xl border border-slate-900/[0.08] animate-sheet-rise"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="bg-[#0B1D33] text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
+        <div className="bg-[#005894] text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
           <h3 className="text-base font-medium font-heading">
             {locale === "am" ? "መገለጫ አድስ" : "Edit profile"}
           </h3>
@@ -176,14 +176,14 @@ export function EditProfileModal({ open, onClose }: EditProfileModalProps) {
                     className="w-20 h-20 rounded-2xl object-cover border border-slate-900/12"
                   />
                 ) : (
-                  <div className="w-20 h-20 rounded-2xl bg-[#113B7B] text-white flex items-center justify-center text-2xl font-medium">
+                  <div className="w-20 h-20 rounded-2xl bg-[#0077BE] text-white flex items-center justify-center text-2xl font-medium">
                     {(fullName || "U").charAt(0).toUpperCase()}
                   </div>
                 )}
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-lg bg-[#0B1D33] hover:bg-[#113B7B] text-white flex items-center justify-center border-2 border-white transition-colors"
+                  className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-lg bg-[#005894] hover:bg-[#0077BE] text-white flex items-center justify-center border-2 border-white transition-colors"
                 >
                   <Camera size={15} weight="bold" />
                 </button>
@@ -206,7 +206,7 @@ export function EditProfileModal({ open, onClose }: EditProfileModalProps) {
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                className="w-full h-11 px-3.5 rounded-lg border border-slate-900/12 bg-[#F5F7FA] focus:bg-white focus:border-[#113B7B] outline-none text-sm transition-colors"
+                className="w-full h-11 px-3.5 rounded-lg border border-slate-900/12 bg-[#F5F8FC] focus:bg-white focus:border-[#0077BE] outline-none text-sm transition-colors"
               />
             </div>
 
@@ -219,14 +219,14 @@ export function EditProfileModal({ open, onClose }: EditProfileModalProps) {
                 value={phoneNumber}
                 onChange={(e) => setPhoneNumber(e.target.value)}
                 placeholder="09..."
-                className="w-full h-11 px-3.5 rounded-lg border border-slate-900/12 bg-[#F5F7FA] focus:bg-white focus:border-[#113B7B] outline-none text-sm tabular-nums transition-colors"
+                className="w-full h-11 px-3.5 rounded-lg border border-slate-900/12 bg-[#F5F8FC] focus:bg-white focus:border-[#0077BE] outline-none text-sm tabular-nums transition-colors"
               />
             </div>
 
             <button
               type="submit"
               disabled={saving}
-              className="w-full h-11 rounded-lg bg-[#113B7B] hover:bg-[#0D2F64] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+              className="w-full h-11 rounded-lg bg-[#0077BE] hover:bg-[#005F99] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
             >
               {saving ? (
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -281,7 +281,7 @@ export function EditProfileModal({ open, onClose }: EditProfileModalProps) {
                 type="button"
                 onClick={handleSavePin}
                 disabled={savingPin}
-                className="w-full h-11 rounded-lg bg-[#0B1D33] hover:bg-[#113B7B] text-white font-medium text-sm transition-colors disabled:opacity-50"
+                className="w-full h-11 rounded-lg bg-[#005894] hover:bg-[#0077BE] text-white font-medium text-sm transition-colors disabled:opacity-50"
               >
                 {savingPin
                   ? "..."

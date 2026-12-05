@@ -5,7 +5,7 @@ import {
   ArrowLeft,
   Camera,
   ClockCountdown,
-  MapPin,
+  Compass,
   SealCheck,
   SignOut,
   Warning,
@@ -213,7 +213,7 @@ export function MemberScanPage() {
             <SealCheck size={36} weight="fill" />
           </div>
           <div className="space-y-1">
-            <h2 className="text-xl font-semibold text-[#0B1D33] font-heading">
+            <h2 className="text-xl font-semibold text-slate-900 font-heading">
               ስብሰባውን ተቀላቅለዋል
             </h2>
             <p className="text-xs sm:text-sm text-slate-500">
@@ -222,8 +222,8 @@ export function MemberScanPage() {
           </div>
 
           <div className="bg-slate-50 rounded-xl border border-slate-200/80 p-5 flex flex-col items-center gap-1">
-            <ClockCountdown size={22} className="text-[#0B1D33]" weight="bold" />
-            <div className="text-3xl font-semibold font-mono tabular-nums text-[#0B1D33]">
+            <ClockCountdown size={22} className="text-[#0077BE]" weight="bold" />
+            <div className="text-3xl font-semibold font-mono tabular-nums text-slate-900">
               {elapsed}
             </div>
             <div className="text-xs text-slate-500">ያለፈው ጊዜ</div>
@@ -235,7 +235,7 @@ export function MemberScanPage() {
               setPhase("CHECK_OUT");
               setScanState("idle");
             }}
-            className="w-full h-12 rounded-xl bg-[#0B1D33] hover:bg-[#0A3C6E] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+            className="w-full h-12 rounded-xl bg-[#0077BE] hover:bg-[#005F99] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
           >
             <SignOut size={18} weight="bold" />
             <span>የመውጫ QR ለመቃኘት</span>
@@ -256,15 +256,15 @@ export function MemberScanPage() {
           <ArrowLeft size={16} weight="bold" />
           <span>ተመለስ</span>
         </button>
-        <h1 className="text-base sm:text-lg font-semibold text-[#0B1D33] font-heading">
+        <h1 className="text-base sm:text-lg font-semibold text-slate-900 font-heading">
           {phase === "CHECK_IN" ? "መግቢያ QR ቅኝት" : "መውጫ QR ቅኝት"}
         </h1>
         <div className="w-16" />
       </div>
 
       {/* Camera Scanner Card */}
-      <div className="bg-[#0B1D33] rounded-2xl overflow-hidden shadow-xs border border-slate-800 p-4 sm:p-5 space-y-4 text-white">
-        <div className="text-center text-xs font-medium text-slate-200">
+      <div className="bg-[#005894] rounded-2xl overflow-hidden shadow-xs border border-[#004878] p-4 sm:p-5 space-y-4 text-white">
+        <div className="text-center text-xs font-medium text-sky-100">
           የሰብሳቢውን QR ኮድ በካሜራው ማዕቀፍ ውስጥ ያስተካክሉ
         </div>
 
@@ -272,7 +272,7 @@ export function MemberScanPage() {
           <div id={QR_CONTAINER_ID} className="w-full" />
 
           {scanState === "verifying" && (
-            <div className="absolute inset-0 bg-[#0B1D33]/90 flex flex-col items-center justify-center gap-3 z-10">
+            <div className="absolute inset-0 bg-[#005894]/90 flex flex-col items-center justify-center gap-3 z-10">
               <span className="w-7 h-7 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               <span className="text-sm font-medium">ማረጋገጫ በሂደት ላይ</span>
             </div>
@@ -292,10 +292,10 @@ export function MemberScanPage() {
             {coords?.source === "fallback" ? (
               <Warning size={15} className="text-[#E5B84B] shrink-0" />
             ) : (
-              <MapPin
+              <Compass
                 size={15}
                 className="text-emerald-400 shrink-0"
-                weight="fill"
+                weight="regular"
               />
             )}
             <span className="truncate tabular-nums">{locationStatus}</span>

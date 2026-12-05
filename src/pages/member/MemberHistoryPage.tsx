@@ -10,6 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
+import { ProsperityHeaderCard } from "@/components/common/ProsperityHeaderCard";
 import { MemberService } from "@/services/memberService";
 
 export function MemberHistoryPage() {
@@ -38,9 +39,7 @@ export function MemberHistoryPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-xl sm:text-2xl font-semibold text-[#0B1D33] font-heading">
-        {t.historyTitle}
-      </h1>
+      <ProsperityHeaderCard title={t.historyTitle} />
 
       <div className="flex flex-wrap gap-2">
         {filters.map((f) => (
@@ -50,7 +49,7 @@ export function MemberHistoryPage() {
             onClick={() => setFilter(f.key)}
             className={`h-9 px-3.5 rounded-lg text-xs font-semibold border transition-colors ${
               filter === f.key
-                ? "bg-[#0B1D33] text-white border-[#0B1D33]"
+                ? "bg-[#0077BE] text-white border-[#0077BE]"
                 : "bg-white text-slate-600 border-slate-200/90 hover:bg-slate-50"
             }`}
           >
@@ -61,7 +60,7 @@ export function MemberHistoryPage() {
 
       {isLoading ? (
         <div className="py-16 flex justify-center">
-          <span className="w-7 h-7 border-2 border-slate-300 border-t-[#0B1D33] rounded-full animate-spin" />
+          <span className="w-7 h-7 border-2 border-slate-300 border-t-[#0077BE] rounded-full animate-spin" />
         </div>
       ) : filtered.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-200/90 p-12 text-center space-y-2 shadow-xs">
@@ -87,7 +86,7 @@ export function MemberHistoryPage() {
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-[#0B1D33] truncate font-heading">
+                    <h3 className="text-sm font-semibold text-slate-900 truncate font-heading">
                       {item.meeting_title}
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
@@ -123,7 +122,7 @@ export function MemberHistoryPage() {
 
                 <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 text-xs">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-[#EEF3F8] text-[#0A3C6E] flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-lg bg-[#E8F4FC] text-[#0077BE] flex items-center justify-center shrink-0">
                       <SignIn size={14} weight="bold" />
                     </div>
                     <div>

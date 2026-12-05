@@ -67,17 +67,17 @@ export function ReportDetailsModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B1D33]/55 backdrop-blur-[2px] p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#004878]/55 backdrop-blur-[2px] p-0 sm:p-4"
       onClick={onClose}
     >
       <div
         className="bg-white rounded-t-2xl sm:rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-xl border border-slate-900/[0.08] animate-sheet-rise"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Solid Brand Navy Header */}
-        <div className="bg-[#0B1D33] text-white px-5 py-4 flex items-center justify-between gap-4 shrink-0">
+        {/* Prosperity Royal Blue Header */}
+        <div className="bg-[#005894] text-white px-5 py-4 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#113B7B] border border-white/15 flex items-center justify-center text-white shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#0086D1] border border-white/20 flex items-center justify-center text-white shrink-0">
               <FileText size={18} weight="bold" />
             </div>
             <div className="min-w-0">
@@ -101,8 +101,8 @@ export function ReportDetailsModal({
 
         {/* Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 text-sm">
-          <div className="bg-[#EBF2FC] border border-[#113B7B]/15 rounded-xl p-4">
-            <div className="text-xs text-[#113B7B] mb-1">
+          <div className="bg-[#E8F4FC] border border-[#0077BE]/15 rounded-xl p-4">
+            <div className="text-xs text-[#005F99] mb-1">
               የአጀንዳው ርዕስ
             </div>
             <div className="text-base font-medium text-slate-900 font-heading">
@@ -111,13 +111,13 @@ export function ReportDetailsModal({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="p-3.5 rounded-xl bg-[#F5F7FA] border border-slate-900/[0.08]">
+            <div className="p-3.5 rounded-xl bg-[#F5F8FC] border border-slate-900/[0.08]">
               <div className="text-slate-500 mb-0.5">ክፍለ ከተማ / ወረዳ</div>
               <div className="font-medium text-slate-900">
                 {report.subcity} • {report.institution_name}
               </div>
             </div>
-            <div className="p-3.5 rounded-xl bg-[#F5F7FA] border border-slate-900/[0.08]">
+            <div className="p-3.5 rounded-xl bg-[#F5F8FC] border border-slate-900/[0.08]">
               <div className="text-slate-500 mb-0.5">የሪፖርቱ ቀን / ዓ.ም</div>
               <div className="font-medium text-slate-900 tabular-nums">
                 {report.report_date} ({report.year})
@@ -143,10 +143,10 @@ export function ReportDetailsModal({
 
           {/* Live Camera Headcount Proof */}
           {report.live_verification_photo_url && (
-            <div className="rounded-xl border border-slate-900/[0.08] bg-[#F5F7FA] p-4 space-y-3">
+            <div className="rounded-xl border border-slate-900/[0.08] bg-[#F5F8FC] p-4 space-y-3">
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div className="flex items-center gap-2 font-medium text-xs text-slate-900">
-                  <Camera size={16} weight="bold" className="text-[#113B7B]" />
+                  <Camera size={16} weight="bold" className="text-[#0077BE]" />
                   <span>የቀጥታ ካሜራ የሰው ብዛት ማረጋገጫ</span>
                 </div>
                 {report.headcount_match_status === "MATCHED" ? (
@@ -193,7 +193,7 @@ export function ReportDetailsModal({
           ].map((sec) => (
             <div key={sec.title} className="space-y-1">
               <h4 className="text-xs font-medium text-slate-700">{sec.title}</h4>
-              <div className="p-3 rounded-xl bg-[#F5F7FA] border border-slate-900/[0.08] text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
+              <div className="p-3 rounded-xl bg-[#F5F8FC] border border-slate-900/[0.08] text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
                 {sec.body || "-"}
               </div>
             </div>
@@ -234,12 +234,12 @@ export function ReportDetailsModal({
         </div>
 
         {/* Footer */}
-        <div className="px-4 sm:px-6 py-3.5 pb-safe sm:pb-4 border-t border-slate-900/[0.08] bg-[#F5F7FA] shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 pb-safe sm:pb-4 border-t border-slate-900/[0.08] bg-[#F5F8FC] shrink-0">
           <button
             type="button"
             onClick={handleDownload}
             disabled={downloading}
-            className="w-full h-11 rounded-lg bg-[#113B7B] hover:bg-[#0D2F64] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+            className="w-full h-11 rounded-lg bg-[#0077BE] hover:bg-[#005F99] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
           >
             {downloading ? (
               <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

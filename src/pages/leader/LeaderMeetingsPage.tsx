@@ -2,12 +2,10 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  CalendarBlank,
   CalendarCheck,
   ClockCountdown,
   FilePdf,
   FileText,
-  MapPin,
   Play,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
@@ -15,6 +13,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
 import { cleanDisplayLocation, getPreciseLocation } from "@/lib/geo";
+import { ProsperityHeaderCard } from "@/components/common/ProsperityHeaderCard";
 import { LeaderService, type LeaderMeeting } from "@/services/leaderService";
 import {
   DiscussionReportService,
@@ -233,32 +232,28 @@ export function LeaderMeetingsPage() {
 
   return (
     <div className="space-y-5">
-      {/* Solid Brand Navy Header Card */}
-      <div className="rounded-2xl bg-[#0B1D33] border border-slate-900/10 text-white p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="text-xs text-slate-300">
-            {currentGroup?.name || "የብልጽግና ቤተሰብ"}
-            {currentGroup?.woreda ? ` · ${currentGroup.woreda}` : ""}
-          </div>
-          <h1 className="text-xl sm:text-2xl font-medium font-heading mt-0.5">
-            {t.meetingsTitle}
-          </h1>
-          <p className="text-xs text-slate-300 mt-1">
+      {/* Prosperity Blue Header Card with Top-Right Logo */}
+      <ProsperityHeaderCard
+        title={t.meetingsTitle}
+        subtitle={
+          <>
+            {currentGroup?.name ? `${currentGroup.name} · ` : ""}
             {isAm
               ? "በአስተዳዳሪ የተላኩ ይፋዊ የውይይት አጀንዳዎችና ቀጥታ ስብሰባዎች"
               : "Official agendas created by Super Admin"}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums shrink-0">
-          <span className="px-3 py-1.5 rounded-lg bg-[#113B7B] border border-white/10 text-white">
-            {upcomingTopics.length + draftMeetings.length} {t.tabUpcoming}
-          </span>
-          <span className="px-3 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-400/25 text-emerald-100">
-            {activeMeetings.length} {t.tabActive}
-          </span>
-        </div>
-      </div>
+          </>
+        }
+        actions={
+          <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+            <span className="px-3 py-1.5 rounded-lg bg-white/15 border border-white/25 text-white font-medium">
+              {upcomingTopics.length + draftMeetings.length} {t.tabUpcoming}
+            </span>
+            <span className="px-3 py-1.5 rounded-lg bg-white text-[#005F99] font-medium">
+              {activeMeetings.length} {t.tabActive}
+            </span>
+          </div>
+        }
+      />
 
       {/* Filter Tabs */}
       <div className="grid grid-cols-3 gap-1 bg-white p-1 rounded-xl max-w-lg border border-slate-900/[0.08]">
@@ -284,8 +279,8 @@ export function LeaderMeetingsPage() {
             onClick={() => setFilter(tab.id)}
             className={`h-9 px-3 rounded-lg text-xs font-medium whitespace-nowrap tabular-nums transition-colors ${
               filter === tab.id
-                ? "bg-[#113B7B] text-white"
-                : "text-slate-600 hover:text-slate-900 hover:bg-[#F5F7FA]"
+                ? "bg-[#0077BE] text-white"
+                : "text-slate-600 hover:text-slate-900 hover:bg-[#F5F8FC]"
             }`}
           >
             {tab.label}
@@ -295,7 +290,7 @@ export function LeaderMeetingsPage() {
 
       {isLoading ? (
         <div className="py-16 flex justify-center">
-          <span className="w-7 h-7 border-2 border-slate-300 border-t-[#113B7B] rounded-full animate-spin" />
+          <span className="w-7 h-7 border-2 border-slate-300 border-t-[#0077BE] rounded-full animate-spin" />
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -303,22 +298,15 @@ export function LeaderMeetingsPage() {
             upcomingTopics.map((tp) => (
               <div
                 key={tp.id}
-                className="bg-white rounded-2xl border border-slate-900/[0.08] hover:border-[#113B7B]/40 overflow-hidden flex flex-col justify-between transition-colors"
+                className="bg-white rounded-2xl border border-slate-900/[0.08] hover:border-[#0077BE]/40 overflow-hidden flex flex-col justify-between transition-colors"
               >
-                <div className="h-1 bg-[#113B7B]" />
                 <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                   <div className="space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EBF2FC] text-xs font-medium text-[#113B7B]">
-                        <CalendarBlank size={13} weight="bold" />
-                        <span>{isAm ? "ይፋዊ አጀንዳ" : "Official agenda"}</span>
-                      </span>
-                      {tp.round_name && (
-                        <span className="text-xs text-slate-500">
-                          {tp.round_name}
-                        </span>
-                      )}
-                    </div>
+                    {tp.round_name && (
+                      <div className="text-xs text-slate-500">
+                        {tp.round_name}
+                      </div>
+                    )}
                     <h3 className="text-base font-medium text-slate-900 font-heading">
                       {tp.title}
                     </h3>
@@ -339,10 +327,10 @@ export function LeaderMeetingsPage() {
                             documentMimeType: tp.document_mime_type,
                           })
                         }
-                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F5F7FA] hover:bg-[#EBF2FC] border border-slate-900/[0.08] text-xs font-medium text-[#113B7B] transition-colors"
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F5F8FC] hover:bg-[#E8F4FC] border border-slate-900/[0.08] text-xs font-medium text-[#00589E] transition-colors"
                       >
                         <span className="flex items-center gap-2 min-w-0">
-                          <FilePdf size={16} weight="fill" className="shrink-0" />
+                          <FilePdf size={16} weight="regular" className="shrink-0 text-slate-500" />
                           <span className="truncate">
                             {tp.document_name || "የውይይት ሰነድ"}
                           </span>
@@ -358,7 +346,7 @@ export function LeaderMeetingsPage() {
                     type="button"
                     disabled={startingId === tp.id}
                     onClick={() => handleStartTopic(tp)}
-                    className="w-full h-11 rounded-lg bg-[#113B7B] hover:bg-[#0D2F64] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors disabled:opacity-50"
+                    className="w-full h-11 rounded-lg bg-[#0077BE] hover:bg-[#005F99] active:scale-[0.98] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-[background-color,transform] duration-150 disabled:opacity-50"
                   >
                     <Play size={14} weight="fill" />
                     <span>
@@ -376,7 +364,7 @@ export function LeaderMeetingsPage() {
                 className="bg-white rounded-2xl border border-slate-900/[0.08] p-5 space-y-2"
               >
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
-                  <ClockCountdown size={14} weight="bold" />
+                  <ClockCountdown size={14} weight="regular" />
                   <span>{isAm ? "ረቂቅ" : "Draft"}</span>
                 </span>
                 <h3 className="text-base font-medium text-slate-900 font-heading">
@@ -396,33 +384,30 @@ export function LeaderMeetingsPage() {
                   key={m.id}
                   className="bg-white rounded-2xl border border-emerald-200 overflow-hidden flex flex-col justify-between"
                 >
-                  <div className="h-1 bg-emerald-600" />
                   <div className="p-5 flex flex-col justify-between gap-4 flex-1">
                     <div className="space-y-2.5">
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-50 text-xs font-medium text-emerald-700">
-                        <span className="w-2 h-2 rounded-full bg-emerald-600" />
-                        <span>{isAm ? "በመካሄድ ላይ" : "In progress"}</span>
-                      </span>
+                      <div className="text-xs font-medium text-emerald-700">
+                        {isAm ? "በመካሄድ ላይ" : "In progress"}
+                      </div>
                       <h3 className="text-base font-medium text-slate-900 font-heading">
                         {m.title}
                       </h3>
                       {m.location_name && (
-                        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                          <MapPin size={14} weight="fill" />
-                          <span>{cleanDisplayLocation(m.location_name)}</span>
+                        <div className="text-xs text-slate-500">
+                          {cleanDisplayLocation(m.location_name)}
                         </div>
                       )}
                       {mDoc && (
                         <button
                           type="button"
                           onClick={() => setPreviewDoc(mDoc)}
-                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F5F7FA] hover:bg-[#EBF2FC] border border-slate-900/[0.08] text-xs font-medium text-[#113B7B] transition-colors"
+                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F5F8FC] hover:bg-[#E8F4FC] border border-slate-900/[0.08] text-xs font-medium text-[#00589E] transition-colors"
                         >
                           <span className="flex items-center gap-2 min-w-0">
                             <FilePdf
                               size={16}
-                              weight="fill"
-                              className="shrink-0"
+                              weight="regular"
+                              className="shrink-0 text-slate-500"
                             />
                             <span className="truncate">
                               {mDoc.documentName || "የውይይት ሰነድ"}
@@ -440,7 +425,7 @@ export function LeaderMeetingsPage() {
                       onClick={() => navigate("/leader/dashboard")}
                       className="w-full h-11 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
                     >
-                      <CalendarCheck size={15} weight="bold" />
+                      <CalendarCheck size={15} weight="regular" />
                       <span>
                         {isAm
                           ? "ወደ ዳሽቦርድ / መገኘት ማዕከል"
@@ -458,15 +443,11 @@ export function LeaderMeetingsPage() {
                 key={m.id}
                 className="bg-white rounded-2xl border border-slate-900/[0.08] overflow-hidden flex flex-col justify-between"
               >
-                <div className="h-1 bg-[#C4880D]" />
                 <div className="p-5 flex flex-col justify-between gap-4 flex-1">
                   <div className="space-y-2">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 text-xs font-medium text-[#B87D0B]">
-                      <FileText size={14} weight="bold" />
-                      <span>
-                        {isAm ? "ሪፖርት ያልተላከለት" : "Report pending"}
-                      </span>
-                    </span>
+                    <div className="text-xs font-medium text-amber-700">
+                      {isAm ? "ሪፖርት ያልተላከለት" : "Report pending"}
+                    </div>
                     <h3 className="text-base font-medium text-slate-900 font-heading">
                       {m.title}
                     </h3>
@@ -480,9 +461,9 @@ export function LeaderMeetingsPage() {
                   <button
                     type="button"
                     onClick={() => handleOpenReport(m)}
-                    className="w-full h-11 rounded-lg bg-[#113B7B] hover:bg-[#0D2F64] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
+                    className="w-full h-11 rounded-lg bg-[#0077BE] hover:bg-[#005F99] active:scale-[0.98] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-[background-color,transform] duration-150"
                   >
-                    <FileText size={15} weight="bold" />
+                    <FileText size={15} weight="regular" />
                     <span>
                       {isAm ? "ይፋዊ ሪፖርት አስረክብ" : "Submit report"}
                     </span>

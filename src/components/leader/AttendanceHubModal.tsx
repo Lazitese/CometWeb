@@ -88,24 +88,24 @@ export function AttendanceHubModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-[#0B1D33]/55 backdrop-blur-[2px] p-0 sm:p-4"
+      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-[#004878]/55 backdrop-blur-[2px] p-0 sm:p-4"
       onClick={onClose}
     >
       <div
         className="bg-white rounded-t-2xl sm:rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-xl border border-slate-900/[0.08] animate-sheet-rise"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Solid Brand Navy Header */}
-        <div className="bg-[#0B1D33] text-white px-5 py-4 flex items-center justify-between gap-4 shrink-0">
+        {/* Prosperity Royal Blue Header */}
+        <div className="bg-[#005894] text-white px-5 py-4 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#113B7B] border border-white/15 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#0086D1] border border-white/20 flex items-center justify-center shrink-0">
               <CheckCircle size={18} color="#34D399" weight="fill" />
             </div>
             <div className="min-w-0">
               <h3 className="text-base font-medium font-heading truncate">
                 የአባላት መገኘት ማረጋገጫ ማዕከል
               </h3>
-              <p className="text-xs text-slate-300 truncate">
+              <p className="text-xs text-sky-100/80 truncate">
                 በባለ 4 አሃዝ PIN ወይም በስማርትፎን QR ኮድ መገኘት ያረጋግጡ
               </p>
             </div>
@@ -141,18 +141,18 @@ export function AttendanceHubModal({
             <button
               type="button"
               onClick={onOpenQr}
-              className="text-left rounded-xl border border-[#113B7B]/15 bg-[#EBF2FC] hover:bg-[#DCE8FA] p-3.5 transition-colors"
+              className="text-left rounded-xl border border-[#0077BE]/15 bg-[#E8F4FC] hover:bg-[#D6ECFA] p-3.5 transition-colors"
             >
               <div className="flex items-center justify-between mb-1">
-                <QrCode size={16} color="#113B7B" weight="bold" />
-                <span className="text-xl font-medium text-[#113B7B] tabular-nums font-heading">
+                <QrCode size={16} color="#0077BE" weight="bold" />
+                <span className="text-xl font-medium text-[#0077BE] tabular-nums font-heading">
                   {stats.qrCount}
                 </span>
               </div>
               <div className="text-xs font-medium text-slate-900">
                 2. በስማርትፎን QR
               </div>
-              <div className="text-[11px] text-[#113B7B] font-medium">
+              <div className="text-[11px] text-[#005F99] font-medium">
                 QR ለማሳየት ይጫኑ →
               </div>
             </button>
@@ -160,7 +160,7 @@ export function AttendanceHubModal({
 
           {/* Search & Filters */}
           <div className="flex flex-col sm:flex-row gap-2.5">
-            <div className="flex-1 flex items-center gap-2 bg-[#F5F7FA] border border-slate-900/[0.08] focus-within:bg-white focus-within:border-[#113B7B] rounded-lg px-3 h-10 transition-colors">
+            <div className="flex-1 flex items-center gap-2 bg-[#F5F8FC] border border-slate-900/[0.08] focus-within:bg-white focus-within:border-[#0077BE] rounded-lg px-3 h-10 transition-colors">
               <MagnifyingGlass size={15} className="text-slate-400" />
               <input
                 type="text"
@@ -180,7 +180,7 @@ export function AttendanceHubModal({
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-1 bg-[#F5F7FA] p-1 rounded-lg border border-slate-900/[0.08] shrink-0">
+            <div className="grid grid-cols-3 gap-1 bg-[#F5F8FC] p-1 rounded-lg border border-slate-900/[0.08] shrink-0">
               {(
                 [
                   { id: "ALL", label: `ሁሉም (${stats.total})` },
@@ -194,7 +194,7 @@ export function AttendanceHubModal({
                   onClick={() => setFilterTab(tab.id)}
                   className={`px-2.5 h-8 rounded-md text-xs font-medium whitespace-nowrap tabular-nums transition-colors ${
                     filterTab === tab.id
-                      ? "bg-[#113B7B] text-white"
+                      ? "bg-[#0077BE] text-white"
                       : "text-slate-600 hover:text-slate-900"
                   }`}
                 >
@@ -231,7 +231,7 @@ export function AttendanceHubModal({
                           className={`w-9 h-9 rounded-lg flex items-center justify-center font-medium text-xs shrink-0 ${
                             isVerified
                               ? "bg-emerald-700 text-white"
-                              : "bg-[#EBF2FC] text-[#113B7B]"
+                              : "bg-[#E8F4FC] text-[#0077BE]"
                           }`}
                         >
                           {item.full_name.charAt(0)}
@@ -251,7 +251,7 @@ export function AttendanceHubModal({
                         <span
                           className={`px-2 py-0.5 rounded text-[11px] font-medium inline-flex items-center gap-1 shrink-0 ${
                             att?.method === "QR_GPS"
-                              ? "bg-[#EBF2FC] text-[#113B7B]"
+                              ? "bg-[#E8F4FC] text-[#005F99]"
                               : "bg-emerald-100 text-emerald-800"
                           }`}
                         >
@@ -275,7 +275,7 @@ export function AttendanceHubModal({
                         <button
                           type="button"
                           onClick={() => onSelectPinMember(item)}
-                          className="h-9 px-3 rounded-lg bg-[#113B7B] hover:bg-[#0D2F64] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
+                          className="h-9 px-3 rounded-lg bg-[#0077BE] hover:bg-[#005F99] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <Key size={14} weight="bold" />
                           <span>{item.has_pin ? "በ4-አሃዝ PIN" : "PIN ፍጠር"}</span>
@@ -283,7 +283,7 @@ export function AttendanceHubModal({
                         <button
                           type="button"
                           onClick={onOpenQr}
-                          className="h-9 px-3 rounded-lg bg-[#F5F7FA] hover:bg-slate-200/70 text-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
+                          className="h-9 px-3 rounded-lg bg-[#F5F8FC] hover:bg-slate-200/70 text-slate-700 text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
                         >
                           <Phone size={14} weight="bold" />
                           <span>በስልክ QR</span>
@@ -298,7 +298,7 @@ export function AttendanceHubModal({
         </div>
 
         {/* Footer */}
-        <div className="px-4 sm:px-6 py-3.5 pb-safe sm:pb-4 border-t border-slate-900/[0.08] bg-[#F5F7FA] grid grid-cols-2 gap-3 shrink-0">
+        <div className="px-4 sm:px-6 py-3.5 pb-safe sm:pb-4 border-t border-slate-900/[0.08] bg-[#F5F8FC] grid grid-cols-2 gap-3 shrink-0">
           <button
             type="button"
             onClick={onRequestEndMeeting}
@@ -310,7 +310,7 @@ export function AttendanceHubModal({
           <button
             type="button"
             onClick={onClose}
-            className="h-10 px-4 rounded-lg bg-[#0B1D33] hover:bg-[#113B7B] text-white font-medium text-xs flex items-center justify-center gap-1.5 tabular-nums transition-colors"
+            className="h-10 px-4 rounded-lg bg-[#005894] hover:bg-[#0077BE] text-white font-medium text-xs flex items-center justify-center gap-1.5 tabular-nums transition-colors"
           >
             <CheckCircle size={15} weight="bold" />
             <span>

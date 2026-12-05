@@ -50,10 +50,10 @@ export function TopicDocumentModal({
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-0 sm:p-4">
       <div className="bg-white rounded-t-2xl sm:rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200/80 animate-sheet-rise">
-        {/* Solid Brand Navy Header */}
-        <div className="bg-[#0B1D33] text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
+        {/* Prosperity Royal Blue Header */}
+        <div className="bg-[#005894] text-white px-5 py-4 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#113B7B] border border-white/15 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#0086D1] border border-white/20 flex items-center justify-center shrink-0">
               {isPdf ? (
                 <FilePdf size={18} weight="fill" />
               ) : isImage ? (
@@ -63,7 +63,7 @@ export function TopicDocumentModal({
               )}
             </div>
             <div className="min-w-0">
-              <div className="text-[11px] text-slate-300 truncate">
+              <div className="text-[11px] text-sky-100/80 truncate">
                 {locale === "am"
                   ? "ከአስተዳዳሪ የተላከ የስብሰባ ሰነድ"
                   : "Official Admin Briefing Document"}
@@ -85,7 +85,7 @@ export function TopicDocumentModal({
         </div>
 
         {/* Viewer Surface */}
-        <div className="flex-1 min-h-[340px] sm:min-h-[440px] bg-[#F4F6FA] overflow-auto flex flex-col">
+        <div className="flex-1 min-h-[340px] sm:min-h-[440px] bg-[#F4F8FC] overflow-auto flex flex-col">
           {isImage ? (
             <div className="p-4 flex items-center justify-center flex-1">
               <img
@@ -132,7 +132,7 @@ export function TopicDocumentModal({
               href={doc.documentUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-1 sm:flex-none h-10 px-4 rounded-xl bg-[#113B7B] hover:bg-[#0B1D33] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
+              className="flex-1 sm:flex-none h-10 px-4 rounded-xl bg-[#0077BE] hover:bg-[#005F99] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors"
             >
               <ArrowSquareOut size={15} weight="bold" />
               <span>

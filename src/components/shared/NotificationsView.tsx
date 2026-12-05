@@ -10,6 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import { useNotifications } from "@/contexts/NotificationsContext";
 import { useI18n } from "@/contexts/I18nContext";
+import { ProsperityHeaderCard } from "@/components/common/ProsperityHeaderCard";
 
 export function NotificationsView() {
   const navigate = useNavigate();
@@ -24,11 +25,11 @@ export function NotificationsView() {
       case "REPORT_SUBMITTED":
         return <SealCheck size={20} color="#059669" weight="duotone" />;
       case "TOPIC_PUBLISHED":
-        return <FileText size={20} color="#0A3C6E" weight="duotone" />;
+        return <FileText size={20} color="#0077BE" weight="duotone" />;
       case "MEETING":
-        return <CalendarCheck size={20} color="#2563EB" weight="duotone" />;
+        return <CalendarCheck size={20} color="#0077BE" weight="duotone" />;
       default:
-        return <Bell size={20} color="#0A3C6E" weight="duotone" />;
+        return <Bell size={20} color="#0077BE" weight="duotone" />;
     }
   };
 
@@ -39,9 +40,9 @@ export function NotificationsView() {
       case "REPORT_SUBMITTED":
         return { label: "የውይይት ሪፖርት", color: "#059669", bg: "#ECFDF5" };
       case "TOPIC_PUBLISHED":
-        return { label: "ይፋዊ አጀንዳ", color: "#0A3C6E", bg: "#EFF6FF" };
+        return { label: "ይፋዊ አጀንዳ", color: "#005F99", bg: "#E8F4FC" };
       case "MEETING":
-        return { label: "ስብሰባ", color: "#2563EB", bg: "#EFF6FF" };
+        return { label: "ስብሰባ", color: "#0077BE", bg: "#E8F4FC" };
       default:
         return { label: "ማሳወቂያ", color: "#64748B", bg: "#F1F5F9" };
     }
@@ -49,44 +50,50 @@ export function NotificationsView() {
 
   return (
     <div className="space-y-5 max-w-4xl">
-      <div className="rounded-2xl bg-[#0B1D33] border border-slate-900/10 text-white p-4 sm:p-5 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-medium transition-colors"
-          >
-            <CaretLeft size={15} weight="bold" />
-            <span>{locale === "am" ? "ተመለስ" : "Back"}</span>
-          </button>
-
-          <div className="flex items-center gap-2">
-            <h1 className="text-base sm:text-lg font-medium text-white font-heading">
-              {locale === "am" ? "ማሳወቂያዎች" : "Notifications"}
-            </h1>
+      <ProsperityHeaderCard
+        title={
+          <span className="inline-flex items-center gap-2">
+            <span>{locale === "am" ? "ማሳወቂያዎች" : "Notifications"}</span>
             {unreadCount > 0 && (
-              <span className="px-2 py-0.5 rounded bg-red-600 text-white text-xs font-medium tabular-nums">
+              <span className="px-2 py-0.5 rounded bg-white text-[#005F99] text-xs font-medium tabular-nums">
                 {unreadCount}
               </span>
             )}
-          </div>
-        </div>
+          </span>
+        }
+        subtitle={
+          locale === "am"
+            ? "አዳዲስ የስብሰባ፣ የአጀንዳ እና የቤተሰብ ማሳወቂያዎች"
+            : "Session, agenda, and family updates"
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => navigate(-1)}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs font-medium transition-colors"
+            >
+              <CaretLeft size={15} weight="bold" />
+              <span>{locale === "am" ? "ተመለስ" : "Back"}</span>
+            </button>
 
-        {unreadCount > 0 && (
-          <button
-            type="button"
-            onClick={() => markAllAsRead()}
-            className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-[#113B7B] hover:bg-[#194A96] border border-white/15 text-white text-xs font-medium transition-colors"
-          >
-            <Checks size={15} weight="bold" />
-            <span>{locale === "am" ? "ሁሉንም አንብብ" : "Read all"}</span>
-          </button>
-        )}
-      </div>
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={() => markAllAsRead()}
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-white hover:bg-sky-50 text-[#005F99] text-xs font-medium transition-colors"
+              >
+                <Checks size={15} weight="bold" />
+                <span>{locale === "am" ? "ሁሉንም አንብብ" : "Read all"}</span>
+              </button>
+            )}
+          </>
+        }
+      />
 
       {notifications.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-900/[0.08] p-12 text-center space-y-2.5">
-          <div className="w-12 h-12 rounded-xl bg-[#EBF2FC] mx-auto flex items-center justify-center text-[#113B7B]">
+          <div className="w-12 h-12 rounded-xl bg-[#E8F4FC] mx-auto flex items-center justify-center text-[#0077BE]">
             <Bell size={24} weight="duotone" />
           </div>
           <h3 className="text-base font-medium text-slate-900 font-heading">
@@ -110,8 +117,8 @@ export function NotificationsView() {
                 onClick={() => isUnread && markAsRead(item.id)}
                 className={`text-left rounded-xl p-4 sm:p-5 border transition-colors ${
                   isUnread
-                    ? "bg-[#EBF2FC]/65 border-[#113B7B]/25 hover:bg-[#EBF2FC]"
-                    : "bg-white border-slate-900/[0.08] hover:bg-[#F5F7FA]"
+                    ? "bg-[#E8F4FC]/70 border-[#0077BE]/25 hover:bg-[#E8F4FC]"
+                    : "bg-white border-slate-900/[0.08] hover:bg-[#F5F8FC]"
                 }`}
               >
                 <div className="flex items-center justify-between gap-3 mb-2.5">
@@ -120,7 +127,7 @@ export function NotificationsView() {
                       {getNotificationIcon(item.type)}
                     </div>
                     <span
-                      className="text-[11px] font-semibold px-2 py-0.5 rounded-md"
+                      className="text-[11px] font-medium px-2 py-0.5 rounded-md"
                       style={{ color: tag.color, backgroundColor: tag.bg }}
                     >
                       {tag.label}
@@ -134,14 +141,16 @@ export function NotificationsView() {
                       })}
                     </span>
                     {isUnread && (
-                      <span className="w-2 h-2 rounded-full bg-red-600" />
+                      <span className="text-[11px] font-medium text-[#0077BE]">
+                        {locale === "am" ? "አዲስ" : "New"}
+                      </span>
                     )}
                   </div>
                 </div>
                 <h4
                   className={`text-sm mb-1 ${
                     isUnread
-                      ? "font-semibold text-[#0B1D33]"
+                      ? "font-semibold text-slate-900"
                       : "font-medium text-slate-700"
                   }`}
                 >

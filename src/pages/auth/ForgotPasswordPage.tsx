@@ -8,7 +8,7 @@ export function ForgotPasswordPage() {
   const { locale, setLocale } = useI18n();
 
   return (
-    <div className="min-h-screen bg-[#F5F7FA] flex flex-col">
+    <div className="min-h-screen bg-[#F5F8FC] flex flex-col">
       {/* Top Bar */}
       <header className="h-14 px-5 sm:px-8 border-b border-slate-900/[0.08] bg-white flex items-center justify-between">
         <div className="flex items-center gap-2.5">
@@ -27,7 +27,7 @@ export function ForgotPasswordPage() {
           onClick={() => setLocale(locale === "am" ? "en" : "am")}
           className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-900/10 bg-white text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
         >
-          <Translate size={14} weight="bold" className="text-[#113B7B]" />
+          <Translate size={14} weight="bold" className="text-[#0077BE]" />
           <span>{locale === "am" ? "EN" : "አማ"}</span>
         </button>
       </header>

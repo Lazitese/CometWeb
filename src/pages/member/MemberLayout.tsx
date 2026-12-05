@@ -51,7 +51,7 @@ export function MemberLayout() {
                   />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[#0B1D33] font-heading truncate">
+                  <div className="text-sm font-semibold text-[#005894] font-heading truncate">
                     COMET አባል
                   </div>
                   <div className="text-[11px] text-slate-500 truncate">
@@ -76,7 +76,7 @@ export function MemberLayout() {
                     className={({ isActive }) =>
                       `flex items-center gap-3 px-3 h-10 rounded-xl text-sm font-medium transition-colors ${
                         isActive
-                          ? "bg-[#EEF3F8] text-[#0B1D33] font-semibold border border-slate-200/80"
+                          ? "bg-[#E8F4FC] text-[#005894] font-semibold border border-slate-200/80"
                           : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                       }`
                     }
@@ -87,7 +87,7 @@ export function MemberLayout() {
                           size={18}
                           weight={isActive ? "fill" : "regular"}
                           className={
-                            isActive ? "text-[#0A3C6E]" : "text-slate-500"
+                            isActive ? "text-[#0077BE]" : "text-slate-500"
                           }
                         />
                         <span className="truncate">{item.label}</span>
@@ -102,7 +102,7 @@ export function MemberLayout() {
                 className={({ isActive }) =>
                   `flex items-center justify-between px-3 h-10 rounded-xl text-sm font-medium transition-colors ${
                     isActive
-                      ? "bg-[#EEF3F8] text-[#0B1D33] font-semibold border border-slate-200/80"
+                      ? "bg-[#E8F4FC] text-[#005894] font-semibold border border-slate-200/80"
                       : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                   }`
                 }
@@ -114,7 +114,7 @@ export function MemberLayout() {
                         size={18}
                         weight={isActive ? "fill" : "regular"}
                         className={
-                          isActive ? "text-[#0A3C6E]" : "text-slate-500"
+                          isActive ? "text-[#0077BE]" : "text-slate-500"
                         }
                       />
                       <span className="truncate">{t.notifications}</span>
@@ -138,17 +138,17 @@ export function MemberLayout() {
             className="w-full h-9 px-3 rounded-lg bg-white border border-slate-200/80 hover:bg-slate-50 text-xs font-medium text-slate-700 flex items-center justify-between transition-colors"
           >
             <span className="flex items-center gap-2">
-              <Translate size={15} weight="bold" className="text-[#0A3C6E]" />
+              <Translate size={15} weight="bold" className="text-[#0077BE]" />
               <span>{t.language}</span>
             </span>
-            <span className="text-[#0B1D33] font-semibold">
+            <span className="text-[#005894] font-semibold">
               {locale === "am" ? "አማርኛ" : "English"}
             </span>
           </button>
 
           <div className="flex items-center justify-between gap-2 pt-1">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[#0A3C6E] text-white flex items-center justify-center font-semibold text-xs shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#0077BE] text-white flex items-center justify-center font-semibold text-xs shrink-0">
                 {profile?.full_name?.charAt(0) || "M"}
               </div>
               <div className="min-w-0">
@@ -174,7 +174,6 @@ export function MemberLayout() {
 
       {/* Mobile Sticky Top Header */}
       <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
-        <div className="civic-rule" />
         <div className="h-14 px-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-8 h-8 rounded-lg border border-slate-200 bg-white p-1 flex items-center justify-center shrink-0">
@@ -185,7 +184,7 @@ export function MemberLayout() {
               />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-semibold text-[#0B1D33] font-heading truncate leading-tight">
+              <div className="text-sm font-medium text-[#005894] font-heading truncate leading-tight">
                 {currentGroup?.name || "COMET አባል"}
               </div>
               <div className="text-[11px] text-slate-500 truncate leading-tight">
@@ -198,7 +197,7 @@ export function MemberLayout() {
             <button
               type="button"
               onClick={() => setLocale(locale === "am" ? "en" : "am")}
-              className="h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-semibold text-[#0B1D33]"
+              className="h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-medium text-[#005894]"
             >
               {locale === "am" ? "EN" : "አማ"}
             </button>
@@ -207,9 +206,11 @@ export function MemberLayout() {
               className="relative w-9 h-9 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-700"
               aria-label={t.notifications}
             >
-              <Bell size={18} weight="bold" />
+              <Bell size={18} weight="regular" />
               {unreadCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-600 ring-2 ring-white" />
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-medium flex items-center justify-center tabular-nums">
+                  {unreadCount}
+                </span>
               )}
             </NavLink>
           </div>
@@ -233,14 +234,14 @@ export function MemberLayout() {
               to={item.to}
               className={({ isActive }) =>
                 `relative flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-colors ${
-                  isActive ? "text-[#0B1D33] font-semibold" : "text-slate-400"
+                  isActive ? "text-[#005894] font-semibold" : "text-slate-400"
                 }`
               }
             >
               {({ isActive }) => (
                 <>
                   {isActive && (
-                    <span className="absolute top-0 w-8 h-0.5 rounded-full bg-[#0A3C6E]" />
+                    <span className="absolute top-0 w-8 h-0.5 rounded-full bg-[#0077BE]" />
                   )}
                   <Icon size={20} weight={isActive ? "fill" : "regular"} />
                   <span className="truncate max-w-full px-1">{item.label}</span>

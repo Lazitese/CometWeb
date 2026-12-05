@@ -15,6 +15,7 @@ import {
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
 import { useNotifications } from "@/contexts/NotificationsContext";
+import { ProsperityHeaderCard } from "@/components/common/ProsperityHeaderCard";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { EditProfileModal } from "@/components/shared/EditProfileModal";
 
@@ -34,57 +35,47 @@ export function MemberProfilePage() {
 
   return (
     <div className="space-y-5 max-w-3xl">
-      <h1 className="text-xl sm:text-2xl font-semibold text-[#0B1D33] font-heading">
-        የእኔ መገለጫ
-      </h1>
-
-      {/* Identity Card */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-xs">
-        <div className="civic-rule" />
-        <div className="p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left min-w-0">
-            {profile?.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt="Avatar"
-                className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0"
-              />
-            ) : (
-              <div className="w-16 h-16 rounded-xl bg-[#0A3C6E] text-white flex items-center justify-center text-2xl font-semibold shrink-0">
-                {(profile?.full_name || user?.email || "M")
-                  .charAt(0)
-                  .toUpperCase()}
-              </div>
-            )}
-
-            <div className="space-y-1.5 min-w-0">
-              <h2 className="text-base sm:text-lg font-semibold text-[#0B1D33] truncate font-heading">
-                {profile?.full_name || user?.email || "አባል"}
-              </h2>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#EEF3F8] border border-slate-200/70 text-[#0B1D33] text-xs font-medium">
-                <ShieldCheck size={13} weight="fill" className="text-[#0A3C6E]" />
-                <span>አባል (Member)</span>
-              </span>
+      <ProsperityHeaderCard
+        leading={
+          profile?.avatar_url ? (
+            <img
+              src={profile.avatar_url}
+              alt="Avatar"
+              className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover ring-2 ring-white/30 shrink-0"
+            />
+          ) : (
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white/15 border border-white/25 text-white flex items-center justify-center text-2xl font-medium shrink-0">
+              {(profile?.full_name || user?.email || "M")
+                .charAt(0)
+                .toUpperCase()}
             </div>
-          </div>
-
+          )
+        }
+        title={profile?.full_name || user?.email || "አባል"}
+        subtitle={
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck size={14} weight="regular" className="text-sky-100" />
+            <span>አባል (Member)</span>
+          </span>
+        }
+        actions={
           <button
             type="button"
             onClick={() => setEditOpen(true)}
-            className="h-10 px-4 rounded-xl bg-[#0B1D33] hover:bg-[#0A3C6E] text-white inline-flex items-center gap-1.5 text-xs font-semibold transition-colors shrink-0"
+            className="h-9 px-3.5 rounded-lg bg-white hover:bg-sky-50 text-[#005F99] inline-flex items-center gap-1.5 text-xs font-medium transition-colors"
           >
             <PencilSimple size={15} weight="bold" />
             <span>
               {locale === "am" ? "መገለጫ እና PIN አድስ" : "Edit Profile & PIN"}
             </span>
           </button>
-        </div>
-      </div>
+        }
+      />
 
       {/* Info List */}
       <div className="bg-white rounded-2xl border border-slate-200/90 divide-y divide-slate-100 shadow-xs">
         <div className="p-4 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-[#EEF3F8] text-[#0A3C6E] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-[#E8F4FC] text-[#0077BE] flex items-center justify-center shrink-0">
             <Phone size={18} weight="bold" />
           </div>
           <div>
@@ -96,7 +87,7 @@ export function MemberProfilePage() {
         </div>
 
         <div className="p-4 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-lg bg-[#EEF3F8] text-[#0A3C6E] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-[#E8F4FC] text-[#0077BE] flex items-center justify-center shrink-0">
             <UsersThree size={18} weight="bold" />
           </div>
           <div>
@@ -130,7 +121,7 @@ export function MemberProfilePage() {
 
         {member?.unique_member_id && (
           <div className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#EEF3F8] text-[#0A3C6E] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#E8F4FC] text-[#0077BE] flex items-center justify-center shrink-0">
               <IdentificationCard size={18} weight="bold" />
             </div>
             <div>
@@ -151,14 +142,14 @@ export function MemberProfilePage() {
           className="w-full p-4 flex items-center justify-between hover:bg-slate-50 transition-colors"
         >
           <span className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-lg bg-[#EEF3F8] text-[#0A3C6E] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-[#E8F4FC] text-[#0077BE] flex items-center justify-center">
               <Translate size={18} weight="bold" />
             </span>
             <span className="text-sm font-semibold text-slate-900">
               {t.languagePreference}
             </span>
           </span>
-          <span className="text-xs font-semibold text-[#0B1D33]">
+          <span className="text-xs font-semibold text-slate-900">
             {locale === "am" ? "አማርኛ" : "English"}
           </span>
         </button>
@@ -169,7 +160,7 @@ export function MemberProfilePage() {
           className="w-full p-4 flex items-center justify-between hover:bg-slate-50 transition-colors"
         >
           <span className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-lg bg-[#EEF3F8] text-[#0A3C6E] flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-[#E8F4FC] text-[#0077BE] flex items-center justify-center">
               <Bell size={18} weight="bold" />
             </span>
             <span className="text-sm font-semibold text-slate-900">

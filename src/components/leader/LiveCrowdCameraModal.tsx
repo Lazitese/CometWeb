@@ -308,12 +308,12 @@ export function LiveCrowdCameraModal({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B1D33]/65 backdrop-blur-[2px] p-0 sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#005894]/65 backdrop-blur-[2px] p-0 sm:p-4">
       <div className="bg-white rounded-t-2xl sm:rounded-2xl max-w-2xl w-full max-h-[94vh] flex flex-col overflow-hidden shadow-xl border border-slate-900/[0.08] animate-sheet-rise">
         {/* Solid Brand Navy Header */}
-        <div className="bg-[#0B1D33] text-white px-5 py-4 flex items-center justify-between gap-4 shrink-0">
+        <div className="bg-[#005894] text-white px-5 py-4 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#113B7B] border border-white/15 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#0077BE] border border-white/15 flex items-center justify-center shrink-0">
               <UsersThree size={18} weight="bold" />
             </div>
             <div className="min-w-0">
@@ -342,7 +342,7 @@ export function LiveCrowdCameraModal({
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
             <div className="rounded-xl bg-[#F5F7FA] border border-slate-900/[0.08] p-3 text-center">
               <div className="text-[11px] text-slate-500">በAI የተቆጠሩ</div>
-              <div className="text-2xl font-medium text-[#113B7B] font-heading tabular-nums mt-0.5">
+              <div className="text-2xl font-medium text-[#0077BE] font-heading tabular-nums mt-0.5">
                 {capturedMatch ? capturedMatch.detectedCount : liveCount}
               </div>
             </div>
@@ -403,7 +403,7 @@ export function LiveCrowdCameraModal({
                   ref={overlayCanvasRef}
                   className="absolute inset-0 w-full h-full object-cover pointer-events-none"
                 />
-                <div className="absolute top-3 left-3 flex items-center gap-2 bg-[#0B1D33]/85 text-white text-[11px] font-medium px-3 py-1.5 rounded-lg tabular-nums">
+                <div className="absolute top-3 left-3 flex items-center gap-2 bg-[#005894]/85 text-white text-[11px] font-medium px-3 py-1.5 rounded-lg tabular-nums">
                   <span className="w-2 h-2 rounded-full bg-red-500" />
                   <span>
                     Live ·{" "}
@@ -419,7 +419,7 @@ export function LiveCrowdCameraModal({
                       m === "environment" ? "user" : "environment",
                     )
                   }
-                  className="absolute top-3 right-3 h-8 px-3 rounded-lg bg-[#0B1D33]/85 hover:bg-[#0B1D33] text-white text-xs font-medium flex items-center gap-1.5 transition-colors"
+                  className="absolute top-3 right-3 h-8 px-3 rounded-lg bg-[#005894]/85 hover:bg-[#005894] text-white text-xs font-medium flex items-center gap-1.5 transition-colors"
                 >
                   <ArrowsClockwise size={14} weight="bold" />
                   <span>ካሜራ ቀይር</span>
@@ -508,7 +508,7 @@ export function LiveCrowdCameraModal({
               type="button"
               onClick={handleCaptureLiveFrame}
               disabled={Boolean(cameraError)}
-              className="w-full h-11 rounded-lg bg-[#113B7B] hover:bg-[#0D2F64] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+              className="w-full h-11 rounded-lg bg-[#0077BE] hover:bg-[#005F99] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
             >
               <Camera size={18} weight="fill" />
               <span>ቀጥታ ፎቶ አንሳ እና ቁጠር</span>

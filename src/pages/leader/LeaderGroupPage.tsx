@@ -15,6 +15,7 @@ import {
 import { toast } from "sonner";
 import { useAuth } from "@/contexts/AuthContext";
 import { LeaderService, type GroupMemberItem } from "@/services/leaderService";
+import { ProsperityHeaderCard } from "@/components/common/ProsperityHeaderCard";
 import { RegisterMemberModal } from "@/components/leader/RegisterMemberModal";
 import { MemberPinModal } from "@/components/leader/MemberPinModal";
 
@@ -70,20 +71,17 @@ export function LeaderGroupPage() {
 
   return (
     <div className="space-y-5">
-      {/* Solid Navy Group Header & 11-35 Compliance Hero */}
-      <div className="rounded-2xl bg-[#0B1D33] border border-slate-900/10 text-white p-5 sm:p-6 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="text-xs text-slate-300">
-              {currentGroup?.name || "የብልጽግና ቤተሰብ"}
-              {currentGroup?.woreda ? ` · ${currentGroup.woreda}` : ""}
-              {currentGroup?.union_name ? ` · ${currentGroup.union_name}` : ""}
-            </div>
-            <h1 className="text-xl sm:text-2xl font-medium font-heading mt-0.5">
-              የቤተሰብ አባላት
-            </h1>
-          </div>
-
+      {/* Prosperity Blue Header Card with Top-Right Logo */}
+      <ProsperityHeaderCard
+        title="የቤተሰብ አባላት"
+        subtitle={
+          <>
+            {currentGroup?.name || "የብልጽግና ቤተሰብ"}
+            {currentGroup?.woreda ? ` · ${currentGroup.woreda}` : ""}
+            {currentGroup?.union_name ? ` · ${currentGroup.union_name}` : ""}
+          </>
+        }
+        actions={
           <button
             type="button"
             onClick={() => {
@@ -93,20 +91,20 @@ export function LeaderGroupPage() {
               }
               setShowRegister(true);
             }}
-            className="h-10 inline-flex items-center justify-center gap-2 px-4 rounded-lg bg-white hover:bg-slate-100 text-[#0B1D33] text-xs sm:text-sm font-medium transition-colors shrink-0"
+            className="h-10 inline-flex items-center justify-center gap-2 px-4 rounded-lg bg-white hover:bg-sky-50 active:scale-[0.98] text-[#005F99] text-xs sm:text-sm font-medium shadow-sm transition-[background-color,transform] duration-150 shrink-0"
           >
-            <UserPlus size={16} weight="bold" />
+            <UserPlus size={16} weight="regular" />
             <span>አባል መዝግብ</span>
           </button>
-        </div>
-
-        <div className="rounded-xl bg-white/[0.06] border border-white/10 p-4 space-y-2.5">
+        }
+      >
+        <div className="rounded-xl bg-white/12 border border-white/20 p-4 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-100">
+            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-white">
               {isOptimal ? (
-                <CheckCircle size={15} weight="fill" className="text-emerald-400" />
+                <CheckCircle size={15} weight="fill" className="text-emerald-300" />
               ) : (
-                <Warning size={15} weight="bold" className="text-[#E5B84B]" />
+                <Warning size={15} weight="regular" className="text-[#F5C451]" />
               )}
               <span>
                 {isOptimal
@@ -119,26 +117,22 @@ export function LeaderGroupPage() {
 
             <div className="text-sm font-medium text-white tabular-nums">
               {count}{" "}
-              <span className="text-xs font-normal text-slate-300">
+              <span className="text-xs font-normal text-sky-100/80">
                 / 35 ቋሚ አባላት
               </span>
             </div>
           </div>
 
-          <div className="h-2 rounded-full bg-white/15 overflow-hidden">
+          <div className="h-2 rounded-full bg-white/20 overflow-hidden">
             <div
-              className={`h-full rounded-full transition-[width] duration-300 ${
-                isOptimal
-                  ? "bg-emerald-400"
-                  : isUnder
-                    ? "bg-[#E5B84B]"
-                    : "bg-blue-300"
+              className={`h-full rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                isOptimal ? "bg-emerald-400" : "bg-[#F5C451]"
               }`}
               style={{ width: `${pct}%` }}
             />
           </div>
 
-          <p className="text-xs text-slate-300 leading-relaxed">
+          <p className="text-xs text-sky-50/85 leading-relaxed">
             {isUnder
               ? `ይህ የብልጽግና ቤተሰብ በሴቶች ክንፍ መስፈርት መሰረት ሙሉዕ እንዲሆን ቢያንስ 11 አባላት ያስፈልጉታል። አሁን ተጨማሪ ${11 - count} አባላትን መመዝገብ ይችላሉ።`
               : isOptimal
@@ -146,7 +140,7 @@ export function LeaderGroupPage() {
                 : "የአባላት ቁጥር 35 ስለበለጠ አዲሶቹን አባላት ወደ አዲስ ቤተሰብ ማሸጋገር ይመረጣል።"}
           </p>
         </div>
-      </div>
+      </ProsperityHeaderCard>
 
       {/* Active Meeting Banner */}
       {activeMeeting && (
@@ -155,12 +149,9 @@ export function LeaderGroupPage() {
           onClick={() => navigate("/leader/dashboard")}
           className="w-full text-left bg-emerald-50 hover:bg-emerald-100/70 border border-emerald-200 rounded-xl px-4 py-3 flex items-center justify-between gap-3 transition-colors"
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" />
-            <span className="text-xs font-medium text-emerald-950 truncate">
-              ቀጥታ ስብሰባ በሂደት ላይ: {activeMeeting.title}
-            </span>
-          </div>
+          <span className="text-xs font-medium text-emerald-950 truncate">
+            ቀጥታ ስብሰባ በሂደት ላይ: {activeMeeting.title}
+          </span>
           <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 shrink-0">
             <span>የመገኘት ማዕከል</span>
             <CaretRight size={13} weight="bold" />
@@ -170,7 +161,7 @@ export function LeaderGroupPage() {
 
       {/* Search */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex-1 flex items-center gap-2.5 bg-white border border-slate-900/[0.08] focus-within:border-[#113B7B] rounded-lg px-3.5 h-10 max-w-md transition-colors">
+        <div className="flex-1 flex items-center gap-2.5 bg-white border border-slate-900/[0.08] focus-within:border-[#0077BE] rounded-lg px-3.5 h-10 max-w-md transition-colors">
           <MagnifyingGlass size={16} className="text-slate-400" weight="bold" />
           <input
             value={search}
@@ -196,7 +187,7 @@ export function LeaderGroupPage() {
       {/* Roster Grid */}
       {isLoading ? (
         <div className="py-16 flex justify-center">
-          <span className="w-7 h-7 border-2 border-slate-300 border-t-[#113B7B] rounded-full animate-spin" />
+          <span className="w-7 h-7 border-2 border-slate-300 border-t-[#0077BE] rounded-full animate-spin" />
         </div>
       ) : filtered.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-900/[0.08] p-12 text-center space-y-2">
@@ -214,14 +205,14 @@ export function LeaderGroupPage() {
           {filtered.map((item, idx) => (
             <div
               key={item.id}
-              className="bg-white rounded-2xl border border-slate-900/[0.08] hover:border-[#113B7B]/40 p-4 flex flex-col justify-between gap-3 transition-colors"
+              className="bg-white rounded-2xl border border-slate-900/[0.08] hover:border-[#0077BE]/40 p-4 flex flex-col justify-between gap-3 transition-colors"
             >
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span className="text-xs font-mono text-slate-400 w-5 tabular-nums">
                     {idx + 1}
                   </span>
-                  <div className="w-9 h-9 rounded-lg bg-[#EBF2FC] text-[#113B7B] font-medium text-sm flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-lg bg-[#EBF5FF] text-[#0077BE] font-medium text-sm flex items-center justify-center shrink-0">
                     {item.full_name.charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0">
@@ -253,7 +244,7 @@ export function LeaderGroupPage() {
                     <button
                       type="button"
                       onClick={() => setPinTarget(item)}
-                      className="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg bg-[#EBF2FC] hover:bg-[#DFEAFB] text-[#113B7B] text-[11px] font-medium transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 h-8 rounded-lg bg-[#EBF5FF] hover:bg-[#DCEDFD] text-[#0077BE] text-[11px] font-medium transition-colors"
                     >
                       <Key size={12} weight="bold" />
                       <span>PIN መዝግብ</span>
@@ -263,7 +254,7 @@ export function LeaderGroupPage() {
                   {item.phone_number && (
                     <a
                       href={`tel:${item.phone_number.replace(/\s+/g, "")}`}
-                      className="w-8 h-8 rounded-lg bg-[#F5F7FA] hover:bg-[#113B7B] hover:text-white flex items-center justify-center text-[#0B1D33] transition-colors"
+                      className="w-8 h-8 rounded-lg bg-[#F5F8FC] hover:bg-[#0077BE] hover:text-white flex items-center justify-center text-[#00589E] transition-colors"
                       title="Call member"
                     >
                       <PhoneCall size={14} weight="bold" />

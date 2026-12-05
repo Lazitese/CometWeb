@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Key, MapPin, ShieldCheck, X } from "@phosphor-icons/react";
+import { Check, Compass, Key, ShieldCheck, X } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { PinPadInput } from "@/components/common/PinPadInput";
 import { isValidFourDigitPin, validatePinPair } from "@/lib/pin";
@@ -129,12 +129,12 @@ export function MemberPinModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B1D33]/55 backdrop-blur-[2px] p-0 sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#004878]/55 backdrop-blur-[2px] p-0 sm:p-4">
       <div className="bg-white rounded-t-2xl sm:rounded-2xl max-w-md w-full overflow-hidden shadow-xl border border-slate-900/[0.08] animate-sheet-rise">
-        {/* Solid Navy Header */}
-        <div className="bg-[#0B1D33] text-white px-5 py-4 flex items-start justify-between gap-3">
+        {/* Prosperity Royal Blue Header */}
+        <div className="bg-[#005894] text-white px-5 py-4 flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-[#113B7B] border border-white/15 text-white flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#0086D1] border border-white/20 text-white flex items-center justify-center shrink-0">
               <Key size={17} weight="bold" />
             </div>
             <div className="min-w-0">
@@ -143,7 +143,7 @@ export function MemberPinModal({
                   ? "ባለ 4 አሃዝ PIN መፍጠሪያ"
                   : "የአባል 4-አሃዝ PIN ማረጋገጫ"}
               </h3>
-              <p className="text-xs text-slate-300 tabular-nums truncate">
+              <p className="text-xs text-sky-100/80 tabular-nums truncate">
                 {member.full_name} • {member.unique_member_id}
               </p>
             </div>
@@ -165,8 +165,8 @@ export function MemberPinModal({
 
         <div className="p-5 sm:p-6 space-y-4 pb-safe sm:pb-6">
           {locationName && (
-            <div className="flex items-center gap-2 bg-[#EBF2FC] border border-[#113B7B]/15 rounded-lg px-3 py-2 text-xs text-[#113B7B]">
-              <MapPin size={14} weight="fill" className="text-[#113B7B] shrink-0" />
+            <div className="flex items-center gap-2 bg-[#E8F4FC] border border-[#0077BE]/15 rounded-lg px-3 py-2 text-xs text-[#005F99]">
+              <Compass size={14} weight="regular" className="text-[#0077BE] shrink-0" />
               <span className="truncate">
                 {cleanDisplayLocation(locationName)}
               </span>
@@ -207,7 +207,7 @@ export function MemberPinModal({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full h-11 rounded-lg bg-[#113B7B] hover:bg-[#0D2F64] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+              className="w-full h-11 rounded-lg bg-[#0077BE] hover:bg-[#005F99] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
             >
               {submitting ? (
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

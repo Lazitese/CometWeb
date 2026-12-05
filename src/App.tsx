@@ -83,7 +83,7 @@ const MemberProfilePage = lazy(() =>
 function RouteFallback() {
   return (
     <div className="py-20 flex justify-center">
-      <span className="w-8 h-8 border-2 border-slate-300 border-t-[#0A3C6E] rounded-full animate-spin" />
+      <span className="w-8 h-8 border-2 border-slate-300 border-t-[#0077BE] rounded-full animate-spin" />
     </div>
   );
 }
