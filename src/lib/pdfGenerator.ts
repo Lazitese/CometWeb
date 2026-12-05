@@ -1,4 +1,5 @@
 import type { DiscussionReportRecord } from "@/services/reportService";
+import { formatEthiopianDate } from "@/lib/ethiopianDate";
 
 export interface ReportPdfAttendee {
   name: string;
@@ -81,7 +82,7 @@ export async function downloadDiscussionReportPdf(
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;margin-bottom:14px;">
       <div><span style="color:#64748B;">የአጀንዳው ርዕስ:</span><br/><b>${escapeHtml(report.agenda_topic)}</b></div>
-      <div><span style="color:#64748B;">የሪፖርቱ ቀን:</span><br/><b>${escapeHtml(report.report_date)}</b></div>
+      <div><span style="color:#64748B;">የሪፖርቱ ቀን:</span><br/><b>${escapeHtml(formatEthiopianDate(report.report_date, { lang: "am", includeEra: true }))}</b></div>
       <div><span style="color:#64748B;">ክፍለ ከተማ / ዓ.ም:</span><br/><b>${escapeHtml(report.subcity)} • ${escapeHtml(report.year)}</b></div>
       <div><span style="color:#64748B;">ተቋም / ወረዳ:</span><br/><b>${escapeHtml(report.institution_name)}</b></div>
     </div>
@@ -132,7 +133,7 @@ export async function downloadDiscussionReportPdf(
 
     <div style="margin-top:20px;border-top:1px dashed #CBD5E1;padding-top:12px;display:flex;justify-content:space-between;font-size:12px;">
       <div><b>ያዘጋጀዉ አካል:</b> ${escapeHtml(report.prepared_by)} (${escapeHtml(report.responsibility_role)})</div>
-      <div><b>ቀን:</b> ${escapeHtml(report.report_date)}</div>
+      <div><b>ቀን:</b> ${escapeHtml(formatEthiopianDate(report.report_date, { lang: "am", includeEra: true }))}</div>
     </div>
 
     ${attendanceHtml}

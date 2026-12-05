@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { formatEthiopianTime } from "@/lib/ethiopianDate";
 
 export interface MemberMeetingInfo {
   meetingId: string;
@@ -209,16 +210,10 @@ export const MemberService = {
           item.meetings?.created_at ||
           new Date().toISOString(),
         check_in_at: item.check_in_at
-          ? new Date(item.check_in_at).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })
+          ? formatEthiopianTime(item.check_in_at, { lang: "am" })
           : undefined,
         check_out_at: item.check_out_at
-          ? new Date(item.check_out_at).toLocaleTimeString([], {
-              hour: "2-digit",
-              minute: "2-digit",
-            })
+          ? formatEthiopianTime(item.check_out_at, { lang: "am" })
           : undefined,
         status: item.status,
         check_in_method: item.check_in_method,

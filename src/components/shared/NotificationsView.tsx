@@ -10,6 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import { useNotifications } from "@/contexts/NotificationsContext";
 import { useI18n } from "@/contexts/I18nContext";
+import { formatEthiopianDate } from "@/lib/ethiopianDate";
 import { ProsperityHeaderCard } from "@/components/common/ProsperityHeaderCard";
 
 export function NotificationsView() {
@@ -135,9 +136,9 @@ export function NotificationsView() {
                   </div>
                   <div className="flex items-center gap-2 text-xs text-slate-400 tabular-nums">
                     <span>
-                      {new Date(item.created_at).toLocaleDateString([], {
-                        month: "short",
-                        day: "numeric",
+                      {formatEthiopianDate(item.created_at, {
+                        lang: locale,
+                        compact: true,
                       })}
                     </span>
                     {isUnread && (

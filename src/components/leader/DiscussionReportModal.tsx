@@ -26,6 +26,10 @@ import {
 } from "@/lib/geo";
 import { appendVoiceTranscript } from "@/lib/speech";
 import {
+  formatEthiopianDate,
+  formatEthiopianYear,
+} from "@/lib/ethiopianDate";
+import {
   useAmharicDictation,
   VoiceFieldLabel,
 } from "@/components/common/AmharicVoiceMic";
@@ -94,7 +98,7 @@ export function DiscussionReportModal({
 
   const [subcity] = useState("አቃቂ ቃሊቲ");
   const [branch] = useState("የአቃቂ ቃሊቲ ክ/ከተማ ብልጽግና ፓርቲ ሴቶች ክንፍ ቅ/ፅ/ቤት");
-  const [year] = useState("2018 ዓ.ም");
+  const [year] = useState(() => formatEthiopianYear(new Date()));
   const [institutionName, setInstitutionName] = useState("");
   const [agendaTopic, setAgendaTopic] = useState("");
   const [introduction, setIntroduction] = useState("");
@@ -355,6 +359,15 @@ export function DiscussionReportModal({
                   <span className="text-slate-500">የመወያያ ርእስ</span>
                   <span className="font-semibold text-slate-900 text-right">
                     {submittedReport.agenda_topic}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500">የሪፖርቱ ቀን</span>
+                  <span className="font-semibold text-slate-900">
+                    {formatEthiopianDate(submittedReport.report_date, {
+                      lang: "am",
+                      includeEra: true,
+                    })}
                   </span>
                 </div>
                 <div className="flex justify-between gap-2">

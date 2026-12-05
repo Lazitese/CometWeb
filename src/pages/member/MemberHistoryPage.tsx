@@ -10,12 +10,13 @@ import {
 } from "@phosphor-icons/react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
+import { formatEthiopianDate } from "@/lib/ethiopianDate";
 import { ProsperityHeaderCard } from "@/components/common/ProsperityHeaderCard";
 import { MemberService } from "@/services/memberService";
 
 export function MemberHistoryPage() {
   const { member } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [filter, setFilter] = useState<
     "ALL" | "COMPLETED" | "INCOMPLETE" | "ABSENT"
   >("ALL");
@@ -90,10 +91,9 @@ export function MemberHistoryPage() {
                       {item.meeting_title}
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
-                      {new Date(item.meeting_date).toLocaleDateString([], {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
+                      {formatEthiopianDate(item.meeting_date, {
+                        lang: locale,
+                        includeEra: true,
                       })}
                     </p>
                   </div>

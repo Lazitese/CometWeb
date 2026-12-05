@@ -10,13 +10,16 @@ import {
   SealCheck,
 } from "@phosphor-icons/react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useI18n } from "@/contexts/I18nContext";
 import { useNotifications } from "@/contexts/NotificationsContext";
+import { formatEthiopianTime } from "@/lib/ethiopianDate";
 import { ProsperityHeaderCard } from "@/components/common/ProsperityHeaderCard";
 import { MemberService } from "@/services/memberService";
 
 export function MemberDashboardPage() {
   const navigate = useNavigate();
   const { member, currentGroup } = useAuth();
+  const { locale } = useI18n();
   const { unreadCount } = useNotifications();
 
   const { data: meeting, isLoading } = useQuery({
@@ -95,11 +98,10 @@ export function MemberDashboardPage() {
                   <CalendarBlank size={16} />
                   <span>
                     {meeting?.actual_start_at
-                      ? new Date(meeting.actual_start_at).toLocaleTimeString(
-                          "am-ET",
-                          { hour: "2-digit", minute: "2-digit" },
-                        )
-                      : "10:00 — 11:30"}
+                      ? formatEthiopianTime(meeting.actual_start_at, {
+                          lang: locale,
+                        })
+                      : "4:00 — 5:30 ጠዋት"}
                   </span>
                 </div>
                 <button

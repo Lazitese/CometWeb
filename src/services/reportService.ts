@@ -3,6 +3,7 @@ import {
   computeCombinedLocationFlag,
   evaluateLocationAgainstVenue,
 } from "@/lib/geo";
+import { formatEthiopianYear } from "@/lib/ethiopianDate";
 
 export interface DiscussionTopic {
   id: string;
@@ -172,7 +173,7 @@ export const DiscussionReportService = {
         subcity: payload.subcity || "አቃቂ ቃሊቲ",
         branch:
           payload.branch || "የአቃቂ ቃሊቲ ክ/ከተማ ብልጽግና ፓርቲ ሴቶች ክንፍ ቅ/ፅ/ቤት",
-        year: payload.year || "2018 ዓ.ም",
+        year: payload.year || formatEthiopianYear(new Date()),
         institution_name: payload.institution_name || "ሴቶች ክንፍ",
         agenda_topic: payload.agenda_topic.trim(),
         introduction: payload.introduction?.trim() || "-",

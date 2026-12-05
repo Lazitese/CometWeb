@@ -10,6 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { formatEthiopianDate } from "@/lib/ethiopianDate";
 import {
   downloadDiscussionReportPdf,
   type ReportPdfAttendee,
@@ -120,7 +121,11 @@ export function ReportDetailsModal({
             <div className="p-3.5 rounded-xl bg-[#F5F8FC] border border-slate-900/[0.08]">
               <div className="text-slate-500 mb-0.5">የሪፖርቱ ቀን / ዓ.ም</div>
               <div className="font-medium text-slate-900 tabular-nums">
-                {report.report_date} ({report.year})
+                {formatEthiopianDate(report.report_date, {
+                  lang: "am",
+                  includeEra: true,
+                })}{" "}
+                ({report.year})
               </div>
             </div>
             <div className="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200">

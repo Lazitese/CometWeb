@@ -14,6 +14,10 @@ import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
 import { resolveMeetingStartTelemetry } from "@/lib/geo";
+import {
+  formatEthiopianDate,
+  formatEthiopianDateTime,
+} from "@/lib/ethiopianDate";
 import { ProsperityHeaderCard } from "@/components/common/ProsperityHeaderCard";
 import {
   LeaderService,
@@ -418,7 +422,9 @@ export function LeaderMeetingsPage() {
                         </span>
                         {m.scheduled_start_at && (
                           <span className="text-[11px] font-mono text-slate-500 tabular-nums">
-                            {new Date(m.scheduled_start_at).toLocaleDateString()}
+                            {formatEthiopianDateTime(m.scheduled_start_at, {
+                              lang: locale,
+                            })}
                           </span>
                         )}
                       </div>
@@ -575,7 +581,7 @@ export function LeaderMeetingsPage() {
                     </h3>
                     {m.actual_end_at && (
                       <p className="text-xs text-slate-500 tabular-nums">
-                        {new Date(m.actual_end_at).toLocaleDateString()}
+                        {formatEthiopianDate(m.actual_end_at, { lang: locale })}
                       </p>
                     )}
                   </div>

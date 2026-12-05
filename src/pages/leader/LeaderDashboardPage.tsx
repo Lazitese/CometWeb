@@ -30,6 +30,11 @@ import {
   resolveMeetingStartTelemetry,
 } from "@/lib/geo";
 import {
+  formatEthiopianDateTime,
+  formatEthiopianTime,
+  getEthiopianCalendarParts,
+} from "@/lib/ethiopianDate";
+import {
   LeaderService,
   type GroupMemberItem,
   type LeaderMeeting,
@@ -176,10 +181,7 @@ export function LeaderDashboardPage() {
               status: r.status,
               method: r.check_in_method || undefined,
               checkedInAt: r.check_in_at
-                ? new Date(r.check_in_at).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })
+                ? formatEthiopianTime(r.check_in_at, { lang: locale })
                 : undefined,
             };
           }
@@ -317,14 +319,9 @@ export function LeaderDashboardPage() {
     return null;
   }, [isMeetingActive, activeMeeting, topics, currentPendingSlide]);
 
-  const ethiopicDay = new Intl.DateTimeFormat("am-ET", {
-    calendar: "ethiopic",
-    day: "numeric",
-  }).format(new Date());
-  const ethiopicMonth = new Intl.DateTimeFormat("am-ET", {
-    calendar: "ethiopic",
-    month: "short",
-  }).format(new Date());
+  const ethiopicParts = getEthiopianCalendarParts(new Date(), locale);
+  const ethiopicDay = ethiopicParts ? String(ethiopicParts.day) : "";
+  const ethiopicMonth = ethiopicParts?.monthName || "";
 
   const handleOpenStart = (slide?: PendingDashboardSlide | null) => {
     const target = slide ?? currentPendingSlide ?? pendingSlides[0] ?? null;
@@ -377,10 +374,7 @@ export function LeaderDashboardPage() {
       [memberId]: {
         status: "CHECKED_IN",
         method: "MANUAL_EXCEPTION",
-        checkedInAt: new Date().toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
+        checkedInAt: formatEthiopianTime(new Date(), { lang: locale }),
       },
     }));
     setPinTarget(null);
@@ -550,14 +544,10 @@ export function LeaderDashboardPage() {
                   </span>
                   {currentPendingSlide.meeting.scheduled_start_at && (
                     <span className="text-sky-100/90">
-                      {new Date(
+                      {formatEthiopianDateTime(
                         currentPendingSlide.meeting.scheduled_start_at,
-                      ).toLocaleString([], {
-                        month: "short",
-                        day: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
+                        { lang: locale },
+                      )}
                     </span>
                   )}
                 </div>

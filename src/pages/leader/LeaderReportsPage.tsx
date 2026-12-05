@@ -8,6 +8,7 @@ import {
   UsersThree,
 } from "@phosphor-icons/react";
 import { useAuth } from "@/contexts/AuthContext";
+import { formatEthiopianDate } from "@/lib/ethiopianDate";
 import {
   DiscussionReportService,
   type DiscussionReportRecord,
@@ -86,10 +87,9 @@ export function LeaderReportsPage() {
                       <span>የፀደቀ</span>
                     </span>
                     <span className="text-slate-400 tabular-nums">
-                      {new Date(item.report_date).toLocaleDateString("am-ET", {
-                        month: "short",
-                        day: "numeric",
-                        year: "numeric",
+                      {formatEthiopianDate(item.report_date, {
+                        lang: "am",
+                        includeEra: true,
                       })}
                     </span>
                   </div>
