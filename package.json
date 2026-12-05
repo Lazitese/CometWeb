@@ -18,6 +18,8 @@
     "html2pdf.js": "^0.14.0",
     "html5-qrcode": "^2.3.8",
     "kenat": "^4.0.3",
+    "mammoth": "^1.13.0",
+    "pdfjs-dist": "^4.10.38",
     "qrcode.react": "^4.2.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

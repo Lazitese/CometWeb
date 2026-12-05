@@ -85,8 +85,8 @@ export function calculateDistanceMeters(
  * Evaluates a live GPS reading against a family group's registered permanent venue.
  */
 export function evaluateLocationAgainstVenue(params: {
-  registeredLat?: number | null;
-  registeredLon?: number | null;
+  registeredLat?: number | string | null;
+  registeredLon?: number | string | null;
   registeredRadiusMeters?: number | null;
   actualLat?: number | null;
   actualLon?: number | null;
@@ -94,7 +94,16 @@ export function evaluateLocationAgainstVenue(params: {
   source?: "gps" | "wifi" | "fallback";
 }): VenueDistanceEvaluation {
   const radiusMeters = params.registeredRadiusMeters || DEFAULT_VENUE_RADIUS_METERS;
-  if (params.registeredLat == null || params.registeredLon == null) {
+  const regLat =
+    params.registeredLat != null && params.registeredLat !== ""
+      ? Number(params.registeredLat)
+      : NaN;
+  const regLon =
+    params.registeredLon != null && params.registeredLon !== ""
+      ? Number(params.registeredLon)
+      : NaN;
+
+  if (!Number.isFinite(regLat) || !Number.isFinite(regLon)) {
     return { status: "UNREGISTERED", distanceMeters: null, radiusMeters };
   }
 
@@ -102,6 +111,8 @@ export function evaluateLocationAgainstVenue(params: {
     params.source === "fallback" ||
     params.actualLat == null ||
     params.actualLon == null ||
+    !Number.isFinite(params.actualLat) ||
+    !Number.isFinite(params.actualLon) ||
     (params.actualAccuracy != null && params.actualAccuracy >= 5000)
   ) {
     return { status: "GPS_UNAVAILABLE", distanceMeters: null, radiusMeters };
@@ -110,8 +121,8 @@ export function evaluateLocationAgainstVenue(params: {
   const dist =
     Math.round(
       calculateDistanceMeters(
-        params.registeredLat,
-        params.registeredLon,
+        regLat,
+        regLon,
         params.actualLat,
         params.actualLon,
       ) * 10,
@@ -235,6 +246,7 @@ function mapSubcityAmharic(raw?: string | null): string {
 
 export async function getBrowserCoordinates(params?: {
   allowLowAccuracyFallback?: boolean;
+  forceFresh?: boolean;
 }): Promise<{
   latitude: number;
   longitude: number;
@@ -242,12 +254,15 @@ export async function getBrowserCoordinates(params?: {
   timestamp: number;
   source: "gps" | "wifi" | "fallback";
 }> {
+  const highMaxAge = params?.forceFresh ? 0 : 5000;
+  const lowMaxAge = params?.forceFresh ? 0 : 30000;
+
   if (typeof navigator !== "undefined" && navigator.geolocation) {
     const highPos = await new Promise<GeolocationPosition | null>((resolve) => {
       navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), {
         enableHighAccuracy: true,
-        timeout: 6000,
-        maximumAge: 5000,
+        timeout: 9000,
+        maximumAge: highMaxAge,
       });
     });
 
@@ -269,8 +284,8 @@ export async function getBrowserCoordinates(params?: {
             () => resolve(null),
             {
               enableHighAccuracy: false,
-              timeout: 4000,
-              maximumAge: 30000,
+              timeout: 4500,
+              maximumAge: lowMaxAge,
             },
           );
         },

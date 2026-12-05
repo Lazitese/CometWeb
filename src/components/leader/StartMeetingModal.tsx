@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
+  ArrowsClockwise,
   CaretRight,
   CheckCircle,
   Compass,
@@ -46,7 +47,7 @@ export function StartMeetingModal({
   onClose,
   onStarted,
 }: StartMeetingModalProps) {
-  const { currentGroup, member } = useAuth();
+  const { currentGroup, member, refreshProfile } = useAuth();
   const { locale } = useI18n();
   const [coords, setCoords] = useState<CapturedCoords | null>(null);
   const [venueEval, setVenueEval] = useState<VenueDistanceEvaluation | null>(
@@ -64,6 +65,21 @@ export function StartMeetingModal({
   const isAm = locale === "am";
   const isCustomMode = Boolean(allowCustom && !draftMeeting && !topic);
   const activeItem = draftMeeting || topic || (isCustomMode ? true : null);
+  const activeItemKey = draftMeeting?.id || topic?.id || (isCustomMode ? "custom" : "");
+  const groupId = currentGroup?.id || "";
+
+  const detectLocationNow = useCallback(async (forceFresh = false) => {
+    setDetectingLoc(true);
+    try {
+      const c = await getBrowserCoordinates({
+        allowLowAccuracyFallback: true,
+        forceFresh,
+      });
+      setCoords(c);
+    } finally {
+      setDetectingLoc(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!open || !currentGroup) return;
@@ -74,29 +90,42 @@ export function StartMeetingModal({
       setCustomAgenda("");
       setCustomType("SCHEDULED");
     }
-  }, [open, isCustomMode, currentGroup, isAm]);
+  }, [open, isCustomMode, currentGroup?.name, isAm]);
 
   useEffect(() => {
-    if (!open || !activeItem || !currentGroup) return;
+    if (!open) {
+      setCoords(null);
+      setVenueEval(null);
+      return;
+    }
+    if (!activeItemKey || !groupId) return;
 
-    setDetectingLoc(true);
-    getBrowserCoordinates({ allowLowAccuracyFallback: true })
-      .then((c) => {
-        setCoords(c);
-        setVenueEval(
-          evaluateLocationAgainstVenue({
-            registeredLat: currentGroup.registered_latitude,
-            registeredLon: currentGroup.registered_longitude,
-            registeredRadiusMeters: currentGroup.registered_radius_meters,
-            actualLat: c.latitude,
-            actualLon: c.longitude,
-            actualAccuracy: c.accuracy,
-            source: c.source,
-          }),
-        );
-      })
-      .finally(() => setDetectingLoc(false));
-  }, [open, activeItem, currentGroup]);
+    if (currentGroup?.registered_latitude == null) {
+      void refreshProfile();
+    }
+    void detectLocationNow(false);
+    // Re-run only when modal opens or selected meeting/group identity changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, activeItemKey, groupId]);
+
+  useEffect(() => {
+    if (!open || !currentGroup || !coords) return;
+    setVenueEval(
+      evaluateLocationAgainstVenue({
+        registeredLat: currentGroup.registered_latitude,
+        registeredLon: currentGroup.registered_longitude,
+        registeredRadiusMeters: currentGroup.registered_radius_meters,
+        actualLat: coords.latitude,
+        actualLon: coords.longitude,
+        actualAccuracy: coords.accuracy,
+        source: coords.source,
+      }),
+    );
+  }, [
+    open,
+    coords,
+    currentGroup,
+  ]);
 
   if (!open || !activeItem) return null;
 
@@ -121,9 +150,14 @@ export function StartMeetingModal({
     setStarting(true);
 
     try {
-      const liveCoords =
-        coords ||
-        (await getBrowserCoordinates({ allowLowAccuracyFallback: true }));
+      const hasValidCoords =
+        coords && coords.source !== "fallback" && coords.accuracy < 5000;
+      const liveCoords = hasValidCoords
+        ? coords
+        : await getBrowserCoordinates({
+            allowLowAccuracyFallback: true,
+            forceFresh: true,
+          });
 
       const res = draftMeeting
         ? await LeaderService.activateDraftMeeting({
@@ -394,6 +428,20 @@ export function StartMeetingModal({
                             ? "ትክክለኛ ጂፒኤስ አልተገኘም — ስብሰባው በFlag ይጀመራል።"
                             : "GPS unavailable — session will start flagged for Admin."}
                 </div>
+                {!detectingLoc && (
+                  <button
+                    type="button"
+                    onClick={() => void detectLocationNow(true)}
+                    className={`mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors ${
+                      isVerified
+                        ? "bg-white/80 hover:bg-white border-emerald-200 text-emerald-800"
+                        : "bg-white/90 hover:bg-white border-amber-300 text-amber-900"
+                    }`}
+                  >
+                    <ArrowsClockwise size={12} weight="bold" />
+                    <span>{isAm ? "ቦታ እንደገና አረጋግጥ" : "Verify location again"}</span>
+                  </button>
+                )}
               </div>
               {detectingLoc ? (
                 <span className="w-4 h-4 border-2 border-slate-300 border-t-[#0077BE] rounded-full animate-spin shrink-0 mt-0.5" />
