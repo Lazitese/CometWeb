@@ -16,6 +16,7 @@ import type { DiscussionTopic } from "@/services/reportService";
 import {
   evaluateLocationAgainstVenue,
   getBrowserCoordinates,
+  type GeoErrorCode,
   type VenueDistanceEvaluation,
 } from "@/lib/geo";
 import {
@@ -37,6 +38,7 @@ interface CapturedCoords {
   longitude: number;
   accuracy: number;
   source: "gps" | "wifi" | "fallback";
+  errorCode?: GeoErrorCode;
 }
 
 export function StartMeetingModal({
@@ -424,9 +426,19 @@ export function StartMeetingModal({
                           ? isAm
                             ? "ቋሚ ቦታ ገና አልተመዘገበም (Flagged) — ስብሰባውን መጀመር ይችላሉ፤ ነገር ግን ቋሚ ቦታ መመዝገብ ይመከራል።"
                             : "Venue not registered yet — session will start flagged for Admin."
-                          : isAm
-                            ? "ትክክለኛ ጂፒኤስ አልተገኘም — ስብሰባው በFlag ይጀመራል።"
-                            : "GPS unavailable — session will start flagged for Admin."}
+                          : coords?.errorCode === "PERMISSION_DENIED"
+                            ? isAm
+                              ? "የቦታ ፈቃድ ተከልክሏል — በብራውዘር ውስጥ Location Allow ያድርጉና 'ቦታ እንደገና አረጋግጥ' ይጫኑ።"
+                              : "Location permission denied — allow Location in browser settings and re-verify."
+                            : coords &&
+                                coords.source !== "fallback" &&
+                                coords.accuracy >= 5000
+                              ? isAm
+                                ? `የመሳሪያው ጂፒኤስ ትክክለኛነት ዝቅተኛ ነው (±${coords.accuracy}ሜ — የኮምፒውተር/Wi-Fi ግምት)። ትክክለኛ ማረጋገጫ ለማግኘት በስልክ ጂፒኤስ ይክፈቱ (ስብሰባው በFlag መጀመር ይቻላል)።`
+                                : `Device accuracy is too coarse (±${coords.accuracy}m — desktop/network estimate). Use phone GPS for verified check-in (session can still start flagged).`
+                              : isAm
+                                ? "የጂፒኤስ ሲግናል አልተገኘም — ከመሰብሰቢያው በር አካባቢ ሆነው 'ቦታ እንደገና አረጋግጥ' ይጫኑ (በFlag መጀመር ይቻላል)።"
+                                : "GPS signal unavailable — step near the entrance and tap Verify location again (session can still start flagged)."}
                 </div>
                 {!detectingLoc && (
                   <button

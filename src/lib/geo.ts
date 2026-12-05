@@ -244,6 +244,12 @@ function mapSubcityAmharic(raw?: string | null): string {
   return raw.trim();
 }
 
+export type GeoErrorCode =
+  | "PERMISSION_DENIED"
+  | "POSITION_UNAVAILABLE"
+  | "TIMEOUT"
+  | "UNSUPPORTED";
+
 export async function getBrowserCoordinates(params?: {
   allowLowAccuracyFallback?: boolean;
   forceFresh?: boolean;
@@ -253,53 +259,134 @@ export async function getBrowserCoordinates(params?: {
   accuracy: number;
   timestamp: number;
   source: "gps" | "wifi" | "fallback";
+  errorCode?: GeoErrorCode;
 }> {
   const highMaxAge = params?.forceFresh ? 0 : 5000;
   const lowMaxAge = params?.forceFresh ? 0 : 30000;
 
-  if (typeof navigator !== "undefined" && navigator.geolocation) {
-    const highPos = await new Promise<GeolocationPosition | null>((resolve) => {
-      navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), {
-        enableHighAccuracy: true,
-        timeout: 9000,
-        maximumAge: highMaxAge,
-      });
-    });
+  if (typeof navigator === "undefined" || !navigator.geolocation) {
+    return {
+      latitude: 9.0222,
+      longitude: 38.7468,
+      accuracy: 99999,
+      timestamp: Date.now(),
+      source: "fallback",
+      errorCode: "UNSUPPORTED",
+    };
+  }
 
-    if (highPos?.coords) {
-      return {
-        latitude: highPos.coords.latitude,
-        longitude: highPos.coords.longitude,
-        accuracy: Math.round(highPos.coords.accuracy || 10),
-        timestamp: highPos.timestamp || Date.now(),
-        source: "gps",
-      };
-    }
+  let detectedError: GeoErrorCode | undefined;
 
-    if (params?.allowLowAccuracyFallback !== false) {
-      const lowPos = await new Promise<GeolocationPosition | null>(
-        (resolve) => {
-          navigator.geolocation.getCurrentPosition(
-            resolve,
-            () => resolve(null),
-            {
-              enableHighAccuracy: false,
-              timeout: 4500,
-              maximumAge: lowMaxAge,
-            },
-          );
+  const mapGeoError = (err: GeolocationPositionError): GeoErrorCode => {
+    if (err.code === 1) return "PERMISSION_DENIED";
+    if (err.code === 3) return "TIMEOUT";
+    return "POSITION_UNAVAILABLE";
+  };
+
+  // Sample via watchPosition so mobile GPS chips can refine past an initial coarse cell-tower fix
+  const highPos = await new Promise<GeolocationPosition | null>((resolve) => {
+    let best: GeolocationPosition | null = null;
+    let settled = false;
+    let watchId: number | null = null;
+    const windowMs = params?.forceFresh ? 7500 : 5500;
+
+    const finish = (pos: GeolocationPosition | null) => {
+      if (settled) return;
+      settled = true;
+      if (watchId !== null) {
+        try {
+          navigator.geolocation.clearWatch(watchId);
+        } catch {
+          // ignore
+        }
+      }
+      clearTimeout(timer);
+      resolve(pos);
+    };
+
+    const timer = setTimeout(() => finish(best), windowMs);
+
+    if (typeof navigator.geolocation.watchPosition === "function") {
+      watchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          if (
+            !best ||
+            (pos.coords.accuracy || 99999) < (best.coords.accuracy || 99999)
+          ) {
+            best = pos;
+          }
+          // Return immediately once a genuinely accurate GPS lock arrives
+          if ((pos.coords.accuracy || 99999) <= 65) {
+            finish(best);
+          }
+        },
+        (err) => {
+          detectedError = mapGeoError(err);
+          if (detectedError === "PERMISSION_DENIED") {
+            finish(null);
+          } else if (best) {
+            finish(best);
+          }
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 9000,
+          maximumAge: highMaxAge,
         },
       );
+    } else {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => finish(pos),
+        (err) => {
+          detectedError = mapGeoError(err);
+          finish(null);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 9000,
+          maximumAge: highMaxAge,
+        },
+      );
+    }
+  });
 
-      if (lowPos?.coords) {
-        return {
-          latitude: lowPos.coords.latitude,
-          longitude: lowPos.coords.longitude,
-          accuracy: Math.round(lowPos.coords.accuracy || 50),
-          timestamp: lowPos.timestamp || Date.now(),
-          source: "wifi",
-        };
-      }
+  if (highPos?.coords) {
+    return {
+      latitude: highPos.coords.latitude,
+      longitude: highPos.coords.longitude,
+      accuracy: Math.round(highPos.coords.accuracy || 10),
+      timestamp: highPos.timestamp || Date.now(),
+      source: "gps",
+    };
+  }
+
+  if (
+    params?.allowLowAccuracyFallback !== false &&
+    detectedError !== "PERMISSION_DENIED"
+  ) {
+    const lowPos = await new Promise<GeolocationPosition | null>((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        resolve,
+        (err) => {
+          detectedError = detectedError || mapGeoError(err);
+          resolve(null);
+        },
+        {
+          enableHighAccuracy: false,
+          timeout: 4500,
+          maximumAge: lowMaxAge,
+        },
+      );
+    });
+
+    if (lowPos?.coords) {
+      return {
+        latitude: lowPos.coords.latitude,
+        longitude: lowPos.coords.longitude,
+        accuracy: Math.round(lowPos.coords.accuracy || 50),
+        timestamp: lowPos.timestamp || Date.now(),
+        source: "wifi",
+      };
     }
   }
 
@@ -309,6 +396,7 @@ export async function getBrowserCoordinates(params?: {
     accuracy: 99999,
     timestamp: Date.now(),
     source: "fallback",
+    errorCode: detectedError || "POSITION_UNAVAILABLE",
   };
 }
 
