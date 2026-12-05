@@ -119,6 +119,7 @@ export function LeaderDashboardPage() {
   );
   const [selectedDraftMeeting, setSelectedDraftMeeting] =
     useState<LeaderMeeting | null>(null);
+  const [customMeetingOpen, setCustomMeetingOpen] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<TopicDocumentPreview | null>(
     null,
   );
@@ -328,13 +329,13 @@ export function LeaderDashboardPage() {
   const handleOpenStart = (slide?: PendingDashboardSlide | null) => {
     const target = slide ?? currentPendingSlide ?? pendingSlides[0] ?? null;
     if (!target) {
-      toast.info(
-        locale === "am"
-          ? "እባክዎ ከአስተዳዳሪ አዲስ ስብሰባ ወይም የውይይት አጀንዳ እስኪላክ ይጠብቁ"
-          : "Waiting for Super Admin to publish an agenda or schedule a meeting",
-      );
+      setSelectedTopic(null);
+      setSelectedDraftMeeting(null);
+      setCustomMeetingOpen(true);
+      setStartModalOpen(true);
       return;
     }
+    setCustomMeetingOpen(false);
     if (target.kind === "draft") {
       setSelectedTopic(null);
       setSelectedDraftMeeting(target.meeting);
@@ -769,36 +770,48 @@ export function LeaderDashboardPage() {
             </div>
           ) : (
             <div className="pt-3.5 border-t border-white/20 flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex items-center gap-1.5 text-xs text-sky-50/90">
-                <ShieldCheck
-                  size={15}
-                  weight="fill"
-                  className="text-[#F5C451] shrink-0"
-                />
-                <span>
-                  {locale === "am"
-                    ? "አዲስ ስብሰባ መፍጠር የሚችለው ዋና አስተዳዳሪ ብቻ ነው"
-                    : "Only Super Admin creates meeting agendas"}
-                </span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => handleOpenStart(null)}
+                  className="group h-10 px-4 rounded-xl bg-white hover:bg-sky-50 active:scale-[0.985] text-[#005894] font-medium text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-[background-color,transform] duration-150"
+                >
+                  <Play
+                    size={14}
+                    weight="fill"
+                    className="text-[#005894] group-hover:translate-x-0.5 transition-transform duration-150"
+                  />
+                  <span>
+                    {locale === "am"
+                      ? "አዲስ ስብሰባ ጀምር"
+                      : "Start new meeting"}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleRefreshAgenda}
+                  disabled={checkingAgenda}
+                  className="group h-10 px-3.5 rounded-xl bg-white/15 hover:bg-white/22 border border-white/25 active:scale-[0.97] text-xs font-medium text-white inline-flex items-center gap-1.5 transition-[background-color,transform] duration-150 shrink-0 disabled:opacity-60"
+                >
+                  <ArrowsClockwise
+                    size={14}
+                    weight="bold"
+                    className={
+                      checkingAgenda
+                        ? "animate-spin"
+                        : "group-hover:rotate-90 transition-transform duration-300"
+                    }
+                  />
+                  <span>{locale === "am" ? "አጀንዳ አድስ" : "Refresh"}</span>
+                </button>
               </div>
 
-              <button
-                type="button"
-                onClick={handleRefreshAgenda}
-                disabled={checkingAgenda}
-                className="group h-9 px-3.5 rounded-xl bg-white hover:bg-sky-50 active:scale-[0.97] text-xs font-medium text-[#005894] inline-flex items-center gap-1.5 shadow-sm transition-[background-color,transform] duration-150 shrink-0 disabled:opacity-60"
-              >
-                <ArrowsClockwise
-                  size={14}
-                  weight="bold"
-                  className={
-                    checkingAgenda
-                      ? "animate-spin"
-                      : "group-hover:rotate-90 transition-transform duration-300"
-                  }
-                />
-                <span>{locale === "am" ? "አጀንዳ አድስ" : "Refresh"}</span>
-              </button>
+              <span className="text-xs text-sky-50/85">
+                {locale === "am"
+                  ? "በተመዘገበው ቦታ (GPS) አዲስ ስብሰባ ማስጀመር ይችላሉ"
+                  : "Launch directly with GPS verification"}
+              </span>
             </div>
           )}
         </div>
@@ -848,8 +861,8 @@ export function LeaderDashboardPage() {
                     ? "በ1 ጠቅታ ይጀምሩ"
                     : "1-tap GPS + QR"
                   : locale === "am"
-                    ? "አጀንዳ በመጠበቅ ላይ"
-                    : "Waiting for agenda"}
+                    ? "አዲስ ስብሰባ ይጀምሩ"
+                    : "Start new session"}
             </div>
           </div>
         </button>
@@ -1168,15 +1181,18 @@ export function LeaderDashboardPage() {
         open={startModalOpen}
         topic={selectedTopic}
         draftMeeting={selectedDraftMeeting}
+        allowCustom={customMeetingOpen}
         onClose={() => {
           setStartModalOpen(false);
           setSelectedTopic(null);
           setSelectedDraftMeeting(null);
+          setCustomMeetingOpen(false);
         }}
         onStarted={() => {
           setStartModalOpen(false);
           setSelectedTopic(null);
           setSelectedDraftMeeting(null);
+          setCustomMeetingOpen(false);
           refreshDashboard();
           queryClient.invalidateQueries({
             queryKey: ["leader-meetings", groupId],

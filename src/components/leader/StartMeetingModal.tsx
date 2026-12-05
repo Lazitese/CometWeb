@@ -24,6 +24,7 @@ interface StartMeetingModalProps {
   open: boolean;
   topic?: DiscussionTopic | null;
   draftMeeting?: LeaderMeeting | null;
+  allowCustom?: boolean;
   onClose: () => void;
   onStarted: () => void;
 }
@@ -39,6 +40,7 @@ export function StartMeetingModal({
   open,
   topic,
   draftMeeting,
+  allowCustom = false,
   onClose,
   onStarted,
 }: StartMeetingModalProps) {
@@ -51,9 +53,26 @@ export function StartMeetingModal({
   const [detectingLoc, setDetectingLoc] = useState(false);
   const [starting, setStarting] = useState(false);
   const [docOpen, setDocOpen] = useState(false);
+  const [customTitle, setCustomTitle] = useState("");
+  const [customAgenda, setCustomAgenda] = useState("");
+  const [customType, setCustomType] = useState<"SCHEDULED" | "EXTRA">(
+    "SCHEDULED",
+  );
 
   const isAm = locale === "am";
-  const activeItem = draftMeeting || topic;
+  const isCustomMode = Boolean(allowCustom && !draftMeeting && !topic);
+  const activeItem = draftMeeting || topic || (isCustomMode ? true : null);
+
+  useEffect(() => {
+    if (!open || !currentGroup) return;
+    if (isCustomMode) {
+      setCustomTitle(
+        `${currentGroup.name} - ${isAm ? "ሳምንታዊ መደበኛ ስብሰባ" : "Family Session"}`,
+      );
+      setCustomAgenda("");
+      setCustomType("SCHEDULED");
+    }
+  }, [open, isCustomMode, currentGroup, isAm]);
 
   useEffect(() => {
     if (!open || !activeItem || !currentGroup) return;
@@ -79,8 +98,12 @@ export function StartMeetingModal({
 
   if (!open || !activeItem) return null;
 
-  const displayTitle = draftMeeting?.title || topic?.title || "";
-  const displayAgenda = draftMeeting?.agenda ?? topic?.description ?? "";
+  const displayTitle = isCustomMode
+    ? customTitle
+    : draftMeeting?.title || topic?.title || "";
+  const displayAgenda = isCustomMode
+    ? customAgenda
+    : (draftMeeting?.agenda ?? topic?.description ?? "");
   const displayDocUrl = draftMeeting?.document_url ?? topic?.document_url ?? null;
   const displayDocName = draftMeeting?.document_name ?? topic?.document_name ?? null;
   const displayDocMime =
@@ -89,6 +112,10 @@ export function StartMeetingModal({
   const handleConfirm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentGroup || !member) return;
+    if (isCustomMode && !customTitle.trim()) {
+      toast.error(isAm ? "እባክዎ የስብሰባ ርዕስ ያስገቡ" : "Meeting title is required");
+      return;
+    }
     setStarting(true);
 
     try {
@@ -110,8 +137,8 @@ export function StartMeetingModal({
         : await LeaderService.startMeeting({
             groupId: currentGroup.id,
             leaderId: member.id,
-            title: displayTitle,
-            agenda: displayAgenda || "የሳምንቱ አጀንዳ እና የመገኘት ማረጋገጫ",
+            title: displayTitle.trim(),
+            agenda: displayAgenda.trim() || "የሳምንቱ አጀንዳ እና የመገኘት ማረጋገጫ",
             latitude: liveCoords.latitude,
             longitude: liveCoords.longitude,
             accuracy: liveCoords.accuracy,
@@ -119,7 +146,7 @@ export function StartMeetingModal({
             registeredLat: currentGroup.registered_latitude,
             registeredLon: currentGroup.registered_longitude,
             registeredRadiusMeters: currentGroup.registered_radius_meters,
-            meetingType: "SCHEDULED",
+            meetingType: isCustomMode ? customType : "SCHEDULED",
             topicId: topic?.id,
           });
 
@@ -172,7 +199,13 @@ export function StartMeetingModal({
               </div>
               <div>
                 <h3 className="text-base font-medium font-heading">
-                  {isAm ? "ይፋዊ ስብሰባ አስጀምር" : "Start Official Session"}
+                  {isCustomMode
+                    ? isAm
+                      ? "አዲስ ስብሰባ ጀምር"
+                      : "Start New Session"
+                    : isAm
+                      ? "ይፋዊ ስብሰባ አስጀምር"
+                      : "Start Official Session"}
                 </h3>
                 <p className="text-xs text-sky-100/80 mt-0.5">
                   {isAm
@@ -194,46 +227,100 @@ export function StartMeetingModal({
             onSubmit={handleConfirm}
             className="p-5 sm:p-6 space-y-4 pb-safe sm:pb-6"
           >
-            <div className="bg-[#F5F8FC] border border-slate-900/[0.06] rounded-xl p-4 space-y-3">
-              <div>
-                <div className="text-xs text-slate-500 mb-1">
-                  {isAm ? "የውይይት ርዕስ" : "Official Topic"}
+            {isCustomMode ? (
+              <div className="bg-[#F5F8FC] border border-slate-900/[0.06] rounded-xl p-4 space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    {isAm ? "የስብሰባ ርዕስ *" : "Meeting Title *"}
+                  </label>
+                  <input
+                    required
+                    value={customTitle}
+                    onChange={(e) => setCustomTitle(e.target.value)}
+                    placeholder={
+                      isAm ? "የውይይት አጀንዳ ርዕስ..." : "Session title..."
+                    }
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm font-medium text-slate-900 outline-none focus:border-[#005894]"
+                  />
                 </div>
-                <div className="text-sm font-medium text-slate-900">
-                  {displayTitle}
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    {isAm ? "አጀንዳ / ማስታወሻ" : "Agenda Notes"}
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={customAgenda}
+                    onChange={(e) => setCustomAgenda(e.target.value)}
+                    placeholder={
+                      isAm
+                        ? "ዋና የመወያያ ነጥቦች (አማራጭ)..."
+                        : "Key discussion points (optional)..."
+                    }
+                    className="w-full p-2.5 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 outline-none focus:border-[#005894]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    {isAm ? "የስብሰባ አይነት" : "Session Type"}
+                  </label>
+                  <select
+                    value={customType}
+                    onChange={(e) =>
+                      setCustomType(e.target.value as "SCHEDULED" | "EXTRA")
+                    }
+                    className="w-full h-9 px-3 rounded-lg border border-slate-200 bg-white text-xs text-slate-900 outline-none focus:border-[#005894]"
+                  >
+                    <option value="SCHEDULED">
+                      {isAm ? "መደበኛ ስብሰባ" : "Regular Scheduled"}
+                    </option>
+                    <option value="EXTRA">
+                      {isAm ? "ልዩ / ተጨማሪ ስብሰባ" : "Extra Session"}
+                    </option>
+                  </select>
                 </div>
               </div>
-
-              {displayAgenda && (
+            ) : (
+              <div className="bg-[#F5F8FC] border border-slate-900/[0.06] rounded-xl p-4 space-y-3">
                 <div>
                   <div className="text-xs text-slate-500 mb-1">
-                    {isAm ? "አጀንዳ ነጥቦች" : "Agenda Notes"}
+                    {isAm ? "የውይይት ርዕስ" : "Official Topic"}
                   </div>
-                  <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
-                    {displayAgenda}
-                  </p>
+                  <div className="text-sm font-medium text-slate-900">
+                    {displayTitle}
+                  </div>
                 </div>
-              )}
 
-              {displayDocUrl && (
-                <button
-                  type="button"
-                  onClick={() => setDocOpen(true)}
-                  className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg bg-[#E8F4FC] hover:bg-[#D6ECFA] border border-[#0077BE]/15 text-xs font-medium text-[#005F99] transition-colors"
-                >
-                  <span className="flex items-center gap-2 min-w-0">
-                    <FileText size={16} weight="fill" className="shrink-0" />
-                    <span className="truncate">
-                      {displayDocName ||
-                        (isAm ? "የስብሰባው ሰነድ" : "Briefing document")}
+                {displayAgenda && (
+                  <div>
+                    <div className="text-xs text-slate-500 mb-1">
+                      {isAm ? "አጀንዳ ነጥቦች" : "Agenda Notes"}
+                    </div>
+                    <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+                      {displayAgenda}
+                    </p>
+                  </div>
+                )}
+
+                {displayDocUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setDocOpen(true)}
+                    className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg bg-[#E8F4FC] hover:bg-[#D6ECFA] border border-[#0077BE]/15 text-xs font-medium text-[#005F99] transition-colors"
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <FileText size={16} weight="fill" className="shrink-0" />
+                      <span className="truncate">
+                        {displayDocName ||
+                          (isAm ? "የስብሰባው ሰነድ" : "Briefing document")}
+                      </span>
                     </span>
-                  </span>
-                  <span className="shrink-0 underline">
-                    {isAm ? "ሰነድ ክፈት" : "View doc"}
-                  </span>
-                </button>
-              )}
-            </div>
+                    <span className="shrink-0 underline">
+                      {isAm ? "ሰነድ ክፈት" : "View doc"}
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Venue Distance Verification Card (no text location name) */}
             <div

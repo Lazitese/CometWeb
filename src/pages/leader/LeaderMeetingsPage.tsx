@@ -7,6 +7,7 @@ import {
   FilePdf,
   FileText,
   Play,
+  Plus,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
@@ -48,6 +49,7 @@ export function LeaderMeetingsPage() {
   const [startTopic, setStartTopic] = useState<DiscussionTopic | null>(null);
   const [startDraftMeeting, setStartDraftMeeting] =
     useState<LeaderMeeting | null>(null);
+  const [customOpen, setCustomOpen] = useState(false);
   const [previewDoc, setPreviewDoc] = useState<TopicDocumentPreview | null>(
     null,
   );
@@ -266,10 +268,32 @@ export function LeaderMeetingsPage() {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
+            <button
+              type="button"
+              onClick={() => {
+                if (!currentGroup || !member) return;
+                if (activeMeetings.length > 0) {
+                  toast.warning(
+                    isAm
+                      ? `በአሁኑ ሰዓት "${activeMeetings[0].title}" ስብሰባ በመካሄድ ላይ ነው።`
+                      : `"${activeMeetings[0].title}" is already in progress.`,
+                  );
+                  setFilter("ACTIVE");
+                  return;
+                }
+                setStartTopic(null);
+                setStartDraftMeeting(null);
+                setCustomOpen(true);
+              }}
+              className="h-9 px-3.5 rounded-lg bg-white hover:bg-sky-50 text-[#005894] font-medium inline-flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
+            >
+              <Plus size={14} weight="bold" />
+              <span>{isAm ? "አዲስ ስብሰባ ጀምር" : "New Meeting"}</span>
+            </button>
             <span className="px-3 py-1.5 rounded-lg bg-white/15 border border-white/25 text-white font-medium">
               {upcomingTopics.length + draftMeetings.length} {t.tabUpcoming}
             </span>
-            <span className="px-3 py-1.5 rounded-lg bg-white text-[#005F99] font-medium">
+            <span className="px-3 py-1.5 rounded-lg bg-white/15 border border-white/25 text-white font-medium">
               {activeMeetings.length} {t.tabActive}
             </span>
           </div>
@@ -589,16 +613,19 @@ export function LeaderMeetingsPage() {
       />
 
       <StartMeetingModal
-        open={Boolean(startTopic || startDraftMeeting)}
+        open={Boolean(startTopic || startDraftMeeting || customOpen)}
         topic={startTopic}
         draftMeeting={startDraftMeeting}
+        allowCustom={customOpen}
         onClose={() => {
           setStartTopic(null);
           setStartDraftMeeting(null);
+          setCustomOpen(false);
         }}
         onStarted={async () => {
           setStartTopic(null);
           setStartDraftMeeting(null);
+          setCustomOpen(false);
           await refresh();
           queryClient.invalidateQueries({
             queryKey: ["leader-dashboard", groupId],
