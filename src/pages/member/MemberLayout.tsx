@@ -13,6 +13,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
 import { useNotifications } from "@/contexts/NotificationsContext";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { MobileNavHeader } from "@/components/common/MobileNavHeader";
 
 export function MemberLayout() {
   const navigate = useNavigate();
@@ -172,85 +173,31 @@ export function MemberLayout() {
         </div>
       </aside>
 
-      {/* Mobile Sticky Top Header */}
-      <header className="lg:hidden sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80">
-        <div className="h-14 px-4 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-lg border border-slate-200 bg-white p-1 flex items-center justify-center shrink-0">
-              <img
-                src="/images/logo.png"
-                alt="COMET"
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <div className="min-w-0">
-              <div className="text-sm font-medium text-[#005894] font-heading truncate leading-tight">
-                {currentGroup?.name || "COMET አባል"}
-              </div>
-              <div className="text-[11px] text-slate-500 truncate leading-tight">
-                {profile?.full_name || t.roleMember}
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={() => setLocale(locale === "am" ? "en" : "am")}
-              className="h-8 px-2.5 rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-medium text-[#005894]"
-            >
-              {locale === "am" ? "EN" : "አማ"}
-            </button>
-            <NavLink
-              to="/member/notifications"
-              className="relative w-9 h-9 rounded-lg border border-slate-200 bg-white flex items-center justify-center text-slate-700"
-              aria-label={t.notifications}
-            >
-              <Bell size={18} weight="regular" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-medium flex items-center justify-center tabular-nums">
-                  {unreadCount}
-                </span>
-              )}
-            </NavLink>
-          </div>
-        </div>
-      </header>
+      <MobileNavHeader
+        brandTitle="COMET አባል"
+        brandSubtitle={currentGroup?.name || "የብልጽግና ቤተሰብ"}
+        headerTitle={currentGroup?.name || "COMET አባል"}
+        headerSubtitle={profile?.full_name || t.roleMember}
+        navItems={navItems}
+        notificationsPath="/member/notifications"
+        notificationsLabel={t.notifications}
+        unreadCount={unreadCount}
+        locale={locale}
+        languageLabel={t.language}
+        onToggleLocale={() => setLocale(locale === "am" ? "en" : "am")}
+        userInitial={profile?.full_name?.charAt(0) || "M"}
+        userName={profile?.full_name || "አባል"}
+        userRole={t.roleMember}
+        signOutLabel={t.signOutBtn}
+        onSignOutClick={() => setConfirmSignOut(true)}
+      />
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 pb-24 lg:pb-10">
+      <main className="flex-1 min-w-0 pb-6 lg:pb-10">
         <div className="max-w-[1160px] mx-auto px-4 py-4 sm:p-6 lg:p-8">
           <Outlet />
         </div>
       </main>
-
-      {/* Mobile Bottom 4-Tab Bar */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-2 pt-1 pb-safe grid grid-cols-4">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `relative flex flex-col items-center justify-center gap-1 py-1.5 text-[11px] font-medium transition-colors ${
-                  isActive ? "text-[#005894] font-semibold" : "text-slate-400"
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  {isActive && (
-                    <span className="absolute top-0 w-8 h-0.5 rounded-full bg-[#0077BE]" />
-                  )}
-                  <Icon size={20} weight={isActive ? "fill" : "regular"} />
-                  <span className="truncate max-w-full px-1">{item.label}</span>
-                </>
-              )}
-            </NavLink>
-          );
-        })}
-      </nav>
 
       <ConfirmDialog
         open={confirmSignOut}
