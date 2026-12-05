@@ -1,0 +1,604 @@
+import { useEffect, useState } from "react";
+import {
+  Camera,
+  CheckCircle,
+  FloppyDisk,
+  SealCheck,
+  ShieldCheck,
+  UsersThree,
+  Warning,
+  X,
+} from "@phosphor-icons/react";
+import { toast } from "sonner";
+import type { LiveCrowdProofResult } from "@/services/leaderService";
+import {
+  DiscussionReportService,
+  type DiscussionReportRecord,
+  type DiscussionTopic,
+} from "@/services/reportService";
+
+export interface DiscussionReportInitialData {
+  groupId: string;
+  groupName: string;
+  woreda?: string;
+  meetingId?: string;
+  meetingTitle?: string;
+  meetingAgenda?: string;
+  topicId?: string;
+  leaderName: string;
+  totalMembers: number;
+  verifiedCount: number;
+  absentCount: number;
+  liveProof?: LiveCrowdProofResult | null;
+  existingReport?: DiscussionReportRecord | null;
+}
+
+interface DiscussionReportModalProps {
+  open: boolean;
+  initialData: DiscussionReportInitialData | null;
+  onClose: () => void;
+  onSubmitted?: (report: DiscussionReportRecord) => void;
+}
+
+export function DiscussionReportModal({
+  open,
+  initialData,
+  onClose,
+  onSubmitted,
+}: DiscussionReportModalProps) {
+  const [submitting, setSubmitting] = useState(false);
+  const [submittedReport, setSubmittedReport] =
+    useState<DiscussionReportRecord | null>(null);
+
+  const [topics, setTopics] = useState<DiscussionTopic[]>([]);
+  const [selectedTopicId, setSelectedTopicId] = useState<string | null>(null);
+
+  const [subcity] = useState("አቃቂ ቃሊቲ");
+  const [branch] = useState("የአቃቂ ቃሊቲ ክ/ከተማ ብልጽግና ፓርቲ ሴቶች ክንፍ ቅ/ፅ/ቤት");
+  const [year] = useState("2018 ዓ.ም");
+  const [institutionName, setInstitutionName] = useState("");
+  const [agendaTopic, setAgendaTopic] = useState("");
+  const [introduction, setIntroduction] = useState("");
+
+  const [membersFemaleCount, setMembersFemaleCount] = useState(0);
+  const [discussedFemaleCount, setDiscussedFemaleCount] = useState(0);
+  const [notDiscussedFemaleCount, setNotDiscussedFemaleCount] = useState(0);
+
+  const [mainIdeasStrengths, setMainIdeasStrengths] = useState("");
+  const [mainIdeasWeaknesses, setMainIdeasWeaknesses] = useState("");
+  const [questionsRaised, setQuestionsRaised] = useState("");
+  const [conclusionAgreements, setConclusionAgreements] = useState("");
+  const [dissentingOpinions, setDissentingOpinions] = useState("");
+  const [trendPositive, setTrendPositive] = useState("");
+  const [trendNegative, setTrendNegative] = useState("");
+  const [summary, setSummary] = useState("");
+
+  const [preparedBy, setPreparedBy] = useState("");
+  const [responsibilityRole] = useState("የቤተሰብ ሰብሳቢ");
+  const [reportDate, setReportDate] = useState(
+    new Date().toISOString().split("T")[0],
+  );
+
+  useEffect(() => {
+    if (!open || !initialData) return;
+
+    setSubmittedReport(initialData.existingReport || null);
+    setInstitutionName(initialData.woreda || initialData.groupName || "");
+    setAgendaTopic(
+      initialData.meetingTitle ||
+        initialData.meetingAgenda ||
+        "የሴቶች ሁለንተናዊ ተጠቃሚነት እና የኢኮኖሚ አቅም ግንባታ ውይይት",
+    );
+    setPreparedBy(initialData.leaderName || "የቤተሰብ ሰብሳቢ");
+    setReportDate(new Date().toISOString().split("T")[0]);
+
+    const total = initialData.totalMembers || 0;
+    const verified = initialData.verifiedCount || 0;
+    setMembersFemaleCount(total);
+    setDiscussedFemaleCount(verified);
+    setNotDiscussedFemaleCount(Math.max(0, total - verified));
+
+    DiscussionReportService.getActiveTopics().then((res) => {
+      setTopics(res);
+      if (res.length > 0) {
+        const matched = res.find(
+          (t) =>
+            t.id === initialData.topicId ||
+            t.title.trim().toLowerCase() ===
+              (initialData.meetingTitle || "").trim().toLowerCase(),
+        );
+        if (matched) {
+          setSelectedTopicId(matched.id);
+          setAgendaTopic(matched.title);
+        } else {
+          setSelectedTopicId(res[0].id);
+        }
+      }
+    });
+  }, [open, initialData]);
+
+  if (!open || !initialData) return null;
+
+  const liveProof = initialData.liveProof;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!agendaTopic.trim()) {
+      toast.error("እባክዎ የመወያያ አጀንዳ ወይም ርእስ ያስገቡ።");
+      return;
+    }
+    if (!preparedBy.trim()) {
+      toast.error("እባክዎ ሪፖርቱን ያዘጋጀዉን አካል ስም ያስገቡ።");
+      return;
+    }
+
+    setSubmitting(true);
+    const res = await DiscussionReportService.submitReport({
+      group_id: initialData.groupId,
+      meeting_id: initialData.meetingId || null,
+      topic_id: selectedTopicId || null,
+      subcity,
+      branch,
+      year,
+      institution_name: institutionName,
+      agenda_topic: agendaTopic,
+      introduction,
+      families_count: 1,
+      families_discussed: discussedFemaleCount > 0 ? 1 : 0,
+      families_not_discussed: discussedFemaleCount === 0 ? 1 : 0,
+      members_male_count: 0,
+      members_female_count: membersFemaleCount,
+      members_total_count: membersFemaleCount,
+      discussed_male_count: 0,
+      discussed_female_count: discussedFemaleCount,
+      discussed_total_count: discussedFemaleCount,
+      not_discussed_male_count: 0,
+      not_discussed_female_count: notDiscussedFemaleCount,
+      not_discussed_total_count: notDiscussedFemaleCount,
+      main_ideas_strengths: mainIdeasStrengths,
+      main_ideas_weaknesses: mainIdeasWeaknesses,
+      questions_raised: questionsRaised,
+      conclusion_agreements: conclusionAgreements,
+      dissenting_opinions: dissentingOpinions,
+      trend_positive: trendPositive,
+      trend_negative: trendNegative,
+      summary,
+      prepared_by: preparedBy,
+      responsibility_role: responsibilityRole,
+      signature: liveProof
+        ? `PIN_VERIFIED_CROWD_${liveProof.matchStatus}`
+        : "PIN_VERIFIED",
+      report_date: reportDate,
+      status: "SUBMITTED",
+      live_verification_photo_url: liveProof?.photoUrl || null,
+      detected_headcount: liveProof?.detectedCount ?? null,
+      recorded_attendance_count:
+        liveProof?.recordedAttendanceCount ?? discussedFemaleCount,
+      headcount_difference: liveProof?.difference ?? null,
+      headcount_match_status: liveProof?.matchStatus ?? "NOT_CAPTURED",
+      headcount_captured_at: liveProof?.capturedAt ?? null,
+      headcount_metadata: liveProof?.metadata ?? null,
+    });
+    setSubmitting(false);
+
+    if (res.error) {
+      toast.error(res.error);
+      return;
+    }
+    if (res.data) {
+      toast.success("ሪፖርቱ በተሳካ ሁኔታ ለአስተዳዳሪው ተልኳል!");
+      setSubmittedReport(res.data);
+      onSubmitted?.(res.data);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B1D33]/55 backdrop-blur-[2px] p-0 sm:p-4">
+      <div className="bg-white rounded-t-2xl sm:rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-xl border border-slate-900/[0.08] animate-sheet-rise">
+        <div className="bg-[#0B1D33] text-white px-5 py-4 flex items-center justify-between gap-4 shrink-0">
+          <h3 className="text-base sm:text-lg font-medium font-heading">
+            የቤተሰብ ውይይት ሪፖርት ማቅረቢያ ቢጋር
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors shrink-0"
+          >
+            <X size={16} weight="bold" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+          {submittedReport ? (
+            <div className="max-w-lg mx-auto py-6 text-center space-y-5 pb-safe sm:pb-6">
+              <div className="w-16 h-16 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto text-emerald-700">
+                <SealCheck size={36} weight="fill" />
+              </div>
+              <h4 className="text-xl font-semibold text-[#0B1D33] font-heading">
+                ሪፖርቱ በተሳካ ሁኔታ ተረክቧል
+              </h4>
+              <p className="text-xs sm:text-sm text-slate-600">
+                የውይይት ሪፖርቱ እና የቀጥታ ካሜራ ማረጋገጫው በቀጥታ ወደ አስተዳዳሪው ቋት ገብቷል።
+              </p>
+
+              <div className="bg-slate-50 rounded-xl border border-slate-200/90 p-4 text-left space-y-2 text-xs tabular-nums">
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500">የመወያያ ርእስ</span>
+                  <span className="font-semibold text-slate-900 text-right">
+                    {submittedReport.agenda_topic}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-slate-500">የተወያዩ አባላት</span>
+                  <span className="font-semibold text-emerald-700">
+                    {submittedReport.discussed_female_count} /{" "}
+                    {submittedReport.members_female_count}
+                  </span>
+                </div>
+                {submittedReport.detected_headcount != null && (
+                  <div className="flex justify-between gap-2">
+                    <span className="text-slate-500">የቀጥታ ካሜራ AI ቆጠራ</span>
+                    <span className="font-semibold text-[#0B1D33]">
+                      {submittedReport.detected_headcount} (
+                      {submittedReport.headcount_match_status === "MATCHED"
+                        ? "ተዛምዷል ±2"
+                        : "ልዩነት ተመዝግቧል"}
+                      )
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={onClose}
+                className="w-full h-11 rounded-xl bg-[#0B1D33] hover:bg-[#0A3C6E] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors"
+              >
+                <CheckCircle size={17} weight="bold" />
+                <span>ተጠናቋል (ዝጋ)</span>
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-5 pb-safe sm:pb-0">
+              {/* Attached Live Crowd Proof */}
+              {liveProof && (
+                <div
+                  className={`rounded-xl p-4 border flex flex-col sm:flex-row items-center gap-4 ${
+                    liveProof.matchStatus === "MATCHED"
+                      ? "bg-emerald-50/70 border-emerald-200"
+                      : "bg-[#FEF8EC] border-amber-200"
+                  }`}
+                >
+                  <img
+                    src={liveProof.photoUrl}
+                    alt="Live camera verification"
+                    className="w-full sm:w-36 h-24 object-cover rounded-lg border border-white shrink-0"
+                  />
+                  <div className="flex-1 text-xs space-y-1">
+                    <div className="flex items-center gap-1.5 font-semibold text-sm text-[#0B1D33]">
+                      <Camera size={16} weight="bold" />
+                      <span>የቀጥታ ካሜራ ማረጋገጫ ተያይዟል</span>
+                    </div>
+                    <p className="text-slate-700 tabular-nums">
+                      በAI ካሜራ የተቆጠሩ: <b>{liveProof.detectedCount}</b> •
+                      በመገኘት የተመዘገቡ:{" "}
+                      <b>{liveProof.recordedAttendanceCount}</b>
+                    </p>
+                    <div className="inline-flex items-center gap-1 font-semibold">
+                      {liveProof.matchStatus === "MATCHED" ? (
+                        <span className="text-emerald-700 inline-flex items-center gap-1">
+                          <ShieldCheck size={14} weight="fill" />
+                          ተዛምዷል (±2 ክልል ውስጥ)
+                        </span>
+                      ) : (
+                        <span className="text-[#B87D0B] inline-flex items-center gap-1">
+                          <Warning size={14} weight="fill" />
+                          ከ±2 በላይ ልዩነት (ለአስተዳዳሪው በማስጠንቀቂያ ይላካል)
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* 1. Administrative Info */}
+              <div className="bg-slate-50/70 rounded-xl p-4 border border-slate-200/90 space-y-3">
+                <h4 className="text-sm font-semibold text-[#0B1D33]">
+                  1. አጠቃላይ መረጃ
+                </h4>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      ክፍለ ከተማ
+                    </label>
+                    <input
+                      value={subcity}
+                      readOnly
+                      className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-slate-100 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      የበጀት ዓመት
+                    </label>
+                    <input
+                      value={year}
+                      readOnly
+                      className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-slate-100 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      ተቋም / ወረዳ
+                    </label>
+                    <input
+                      value={institutionName}
+                      onChange={(e) => setInstitutionName(e.target.value)}
+                      className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Topic & Introduction */}
+              <div className="bg-slate-50/70 rounded-xl p-4 border border-slate-200/90 space-y-3">
+                <h4 className="text-sm font-semibold text-[#0B1D33]">
+                  2. የመወያያ አጀንዳ እና መግቢያ
+                </h4>
+                {topics.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {topics.slice(0, 4).map((t) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedTopicId(t.id);
+                          setAgendaTopic(t.title);
+                        }}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
+                          selectedTopicId === t.id
+                            ? "bg-[#0B1D33] text-white border-[#0B1D33]"
+                            : "bg-white text-slate-600 border-slate-200"
+                        }`}
+                      >
+                        {t.title}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    የመወያያ አጀንዳ / ርእስ *
+                  </label>
+                  <input
+                    required
+                    value={agendaTopic}
+                    onChange={(e) => setAgendaTopic(e.target.value)}
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-sm font-semibold outline-none focus:border-[#0B1D33]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    መግቢያ
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={introduction}
+                    onChange={(e) => setIntroduction(e.target.value)}
+                    className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                  />
+                </div>
+              </div>
+
+              {/* 3. Participation Matrix */}
+              <div className="bg-slate-50/70 rounded-xl p-4 border border-slate-200/90 space-y-3">
+                <div className="flex items-center gap-2">
+                  <UsersThree size={17} color="#059669" weight="bold" />
+                  <h4 className="text-sm font-semibold text-[#0B1D33]">
+                    3. የተሳታፊዎች ማትሪክስ
+                  </h4>
+                </div>
+                <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+                  <table className="w-full text-xs text-center tabular-nums">
+                    <thead className="bg-slate-100 text-slate-700 font-semibold">
+                      <tr>
+                        <th className="p-2.5 text-left">የተሳትፎ ዘርፍ</th>
+                        <th className="p-2.5">ሴት</th>
+                        <th className="p-2.5">ወንድ</th>
+                        <th className="p-2.5">ድምር</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      <tr>
+                        <td className="p-2.5 text-left font-medium">
+                          የቤተሰቡ አባላት ብዛት
+                        </td>
+                        <td className="p-2.5">{membersFemaleCount}</td>
+                        <td className="p-2.5">0</td>
+                        <td className="p-2.5 font-semibold">{membersFemaleCount}</td>
+                      </tr>
+                      <tr className="bg-emerald-50/60 text-emerald-900">
+                        <td className="p-2.5 text-left font-semibold">
+                          የተወያዩ (ተገኝተው የተረጋገጡ)
+                        </td>
+                        <td className="p-2.5 font-semibold">
+                          {discussedFemaleCount}
+                        </td>
+                        <td className="p-2.5">0</td>
+                        <td className="p-2.5 font-semibold">
+                          {discussedFemaleCount}
+                        </td>
+                      </tr>
+                      <tr className="bg-red-50/60 text-red-900">
+                        <td className="p-2.5 text-left font-semibold">
+                          ያልተወያዩ (ያልተገኙ/የቀሩ)
+                        </td>
+                        <td className="p-2.5 font-semibold">
+                          {notDiscussedFemaleCount}
+                        </td>
+                        <td className="p-2.5">0</td>
+                        <td className="p-2.5 font-semibold">
+                          {notDiscussedFemaleCount}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* 4. Qualitative Sections */}
+              <div className="bg-slate-50/70 rounded-xl p-4 border border-slate-200/90 space-y-3">
+                <h4 className="text-sm font-semibold text-[#0B1D33]">
+                  4. በውይይቱ የተነሱ ዋና ዋና ነጥቦች
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      ጥንካሬ *
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={mainIdeasStrengths}
+                      onChange={(e) => setMainIdeasStrengths(e.target.value)}
+                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      በአሉታ / ድክመት *
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={mainIdeasWeaknesses}
+                      onChange={(e) => setMainIdeasWeaknesses(e.target.value)}
+                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      በውይይቱ የተነሱ ጥያቄዎች *
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={questionsRaised}
+                      onChange={(e) => setQuestionsRaised(e.target.value)}
+                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      የሀሳብ ድምዳሜ / የተደረሱ ውሳኔዎች *
+                    </label>
+                    <textarea
+                      required
+                      rows={3}
+                      value={conclusionAgreements}
+                      onChange={(e) => setConclusionAgreements(e.target.value)}
+                      className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      ልዩነት ሀሳቦች (ካሉ)
+                    </label>
+                    <input
+                      value={dissentingOpinions}
+                      onChange={(e) => setDissentingOpinions(e.target.value)}
+                      className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                        አዝማሚያ (አዎንታ)
+                      </label>
+                      <input
+                        value={trendPositive}
+                        onChange={(e) => setTrendPositive(e.target.value)}
+                        className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-600 mb-1">
+                        አዝማሚያ (አሉታ)
+                      </label>
+                      <input
+                        value={trendNegative}
+                        onChange={(e) => setTrendNegative(e.target.value)}
+                        className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    አጠቃላይ ማጠቃለያ
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={summary}
+                    onChange={(e) => setSummary(e.target.value)}
+                    className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                  />
+                </div>
+              </div>
+
+              {/* 5. Sign-off */}
+              <div className="bg-slate-50/70 rounded-xl p-4 border border-slate-200/90 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    ሪፖርቱን ያዘጋጀዉ አካል *
+                  </label>
+                  <input
+                    required
+                    value={preparedBy}
+                    onChange={(e) => setPreparedBy(e.target.value)}
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#0B1D33]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    ኃላፊነት
+                  </label>
+                  <input
+                    value={responsibilityRole}
+                    readOnly
+                    className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-slate-100 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-3 pt-1 pb-safe sm:pb-0">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="flex-1 h-11 px-5 rounded-lg bg-[#113B7B] hover:bg-[#0D2F64] text-white font-medium text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-50"
+                >
+                  {submitting ? (
+                    <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  ) : (
+                    <>
+                      <FloppyDisk size={17} weight="bold" />
+                      <span>ሪፖርቱን አስረክብ</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  disabled={submitting}
+                  className="h-11 px-6 rounded-lg border border-slate-900/12 bg-white text-slate-700 font-medium text-sm hover:bg-[#F5F7FA] transition-colors"
+                >
+                  ይቆይ (ዝጋ)
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

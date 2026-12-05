@@ -1,0 +1,229 @@
+import { supabase } from "./supabase";
+
+export interface MeetingLocationInfo {
+  latitude: number;
+  longitude: number;
+  accuracy: number;
+  city: string;
+  subcity: string;
+  woreda: string;
+  kebele: string;
+  village: string;
+  specificArea: string;
+  fullAmharicAddress: string;
+  locationName: string;
+  timestamp: string;
+  timestampEpoch: number;
+  source: "gps" | "wifi" | "fallback";
+}
+
+const SUBCITY_MAP: Record<string, string> = {
+  "akaki kaliti": "አቃቂ ቃሊቲ ክፍለ ከተማ",
+  "akaki kality": "አቃቂ ቃሊቲ ክፍለ ከተማ",
+  "nefas silk": "ንፋስ ስልክ ላፍቶ ክፍለ ከተማ",
+  "nifas silk": "ንፋስ ስልክ ላፍቶ ክፍለ ከተማ",
+  "nifas silk-lafto": "ንፋስ ስልክ ላፍቶ ክፍለ ከተማ",
+  bole: "ቦሌ ክፍለ ከተማ",
+  kirkos: "ቂርቆስ ክፍለ ከተማ",
+  yeka: "የካ ክፍለ ከተማ",
+  arada: "አራዳ ክፍለ ከተማ",
+  "addis ketema": "አዲስ ከተማ ክፍለ ከተማ",
+  lideta: "ልደታ ክፍለ ከተማ",
+  gulele: "ጉለሌ ክፍለ ከተማ",
+  gulale: "ጉለሌ ክፍለ ከተማ",
+  "kolfe keranio": "ኮልፌ ቀራኒዮ ክፍለ ከተማ",
+  kolfe: "ኮልፌ ቀራኒዮ ክፍለ ከተማ",
+  "lemi kura": "ለሚ ኩራ ክፍለ ከተማ",
+};
+
+const CACHE_TTL_MS = 15_000;
+let cachedLocation: MeetingLocationInfo | null = null;
+let cacheTimestamp = 0;
+
+// Coordinate-grid cache (~110m resolution) avoids duplicate Edge Function calls across sessions
+const geocodeGridCache = new Map<
+  string,
+  { subcity: string; woreda: string; kebele: string; city: string }
+>();
+
+export function calculateDistanceMeters(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
+  const R = 6371e3;
+  const toRad = (deg: number) => deg * (Math.PI / 180);
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+export function cleanDisplayLocation(
+  raw?: string | null,
+  fallback = "አዲስ አበባ • አቃቂ ቃሊቲ ክፍለ ከተማ",
+): string {
+  if (!raw) return fallback;
+  const cleaned = raw
+    .replace(/\[.*?\]/g, "")
+    .replace(/\(.*?\b\d+\.\d+.*?\)/g, "")
+    .replace(/\b\d+\.\d+°\s*[NE]\b/gi, "")
+    .replace(/±\d+m/gi, "")
+    .replace(/\(\s*\)/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return cleaned || fallback;
+}
+
+function mapSubcityAmharic(raw?: string | null): string {
+  if (!raw) return "";
+  const lower = raw.toLowerCase().trim();
+  for (const [k, v] of Object.entries(SUBCITY_MAP)) {
+    if (lower.includes(k)) return v;
+  }
+  return raw.trim();
+}
+
+export async function getBrowserCoordinates(params?: {
+  allowLowAccuracyFallback?: boolean;
+}): Promise<{
+  latitude: number;
+  longitude: number;
+  accuracy: number;
+  timestamp: number;
+  source: "gps" | "wifi" | "fallback";
+}> {
+  if (typeof navigator !== "undefined" && navigator.geolocation) {
+    const highPos = await new Promise<GeolocationPosition | null>((resolve) => {
+      navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), {
+        enableHighAccuracy: true,
+        timeout: 6000,
+        maximumAge: 5000,
+      });
+    });
+
+    if (highPos?.coords) {
+      return {
+        latitude: highPos.coords.latitude,
+        longitude: highPos.coords.longitude,
+        accuracy: Math.round(highPos.coords.accuracy || 10),
+        timestamp: highPos.timestamp || Date.now(),
+        source: "gps",
+      };
+    }
+
+    if (params?.allowLowAccuracyFallback !== false) {
+      const lowPos = await new Promise<GeolocationPosition | null>(
+        (resolve) => {
+          navigator.geolocation.getCurrentPosition(
+            resolve,
+            () => resolve(null),
+            {
+              enableHighAccuracy: false,
+              timeout: 4000,
+              maximumAge: 30000,
+            },
+          );
+        },
+      );
+
+      if (lowPos?.coords) {
+        return {
+          latitude: lowPos.coords.latitude,
+          longitude: lowPos.coords.longitude,
+          accuracy: Math.round(lowPos.coords.accuracy || 50),
+          timestamp: lowPos.timestamp || Date.now(),
+          source: "wifi",
+        };
+      }
+    }
+  }
+
+  return {
+    latitude: 9.0222,
+    longitude: 38.7468,
+    accuracy: 99999,
+    timestamp: Date.now(),
+    source: "fallback",
+  };
+}
+
+export async function getPreciseLocation(params?: {
+  defaultWoreda?: string;
+  forceFresh?: boolean;
+}): Promise<MeetingLocationInfo> {
+  const now = Date.now();
+  if (
+    !params?.forceFresh &&
+    cachedLocation &&
+    now - cacheTimestamp < CACHE_TTL_MS
+  ) {
+    return cachedLocation;
+  }
+
+  const coords = await getBrowserCoordinates({ allowLowAccuracyFallback: true });
+  const gridKey = `${coords.latitude.toFixed(3)},${coords.longitude.toFixed(3)}`;
+
+  let subcity = "አዲስ አበባ";
+  let woreda = params?.defaultWoreda || "";
+  let kebele = "";
+  let city = "አዲስ አበባ";
+
+  const cachedGrid = geocodeGridCache.get(gridKey);
+  if (cachedGrid) {
+    subcity = cachedGrid.subcity || subcity;
+    woreda = cachedGrid.woreda || woreda;
+    kebele = cachedGrid.kebele || kebele;
+    city = cachedGrid.city || city;
+  } else if (coords.source !== "fallback") {
+    try {
+      const { data } = await supabase.functions.invoke("resolve-location", {
+        body: { latitude: coords.latitude, longitude: coords.longitude },
+      });
+      if (data) {
+        if (data.subCity) subcity = mapSubcityAmharic(data.subCity);
+        if (data.woreda) woreda = String(data.woreda);
+        if (data.kebele) kebele = String(data.kebele);
+        if (data.city && !String(data.city).toLowerCase().includes("addis")) {
+          city = String(data.city);
+        }
+        geocodeGridCache.set(gridKey, { subcity, woreda, kebele, city });
+      }
+    } catch {
+      // Fallback cleanly without hammering external public APIs from 50k browsers
+    }
+  }
+
+  const parts = [city];
+  if (subcity && subcity !== city) parts.push(subcity);
+  if (woreda && woreda !== "0") parts.push(woreda);
+
+  const fullAmharicAddress = parts.join("፣ ");
+  const info: MeetingLocationInfo = {
+    latitude: coords.latitude,
+    longitude: coords.longitude,
+    accuracy: coords.accuracy,
+    city,
+    subcity,
+    woreda,
+    kebele,
+    village: "",
+    specificArea: woreda,
+    fullAmharicAddress,
+    locationName: fullAmharicAddress,
+    timestamp: new Date(coords.timestamp).toISOString(),
+    timestampEpoch: coords.timestamp,
+    source: coords.source,
+  };
+
+  cachedLocation = info;
+  cacheTimestamp = Date.now();
+  return info;
+}
