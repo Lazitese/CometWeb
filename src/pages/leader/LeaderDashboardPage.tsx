@@ -32,6 +32,7 @@ import {
 import {
   LeaderService,
   type GroupMemberItem,
+  type LeaderMeeting,
   type LiveCrowdProofResult,
 } from "@/services/leaderService";
 import {
@@ -58,6 +59,50 @@ import {
 import { MeetingElapsedTimer } from "@/components/leader/MeetingElapsedTimer";
 import { VenueLocationCard } from "@/components/leader/VenueLocationCard";
 
+type PendingDashboardSlide =
+  | { kind: "draft"; id: string; meeting: LeaderMeeting }
+  | { kind: "topic"; id: string; topic: DiscussionTopic };
+
+function resolveMeetingHeroDoc(
+  meeting: LeaderMeeting,
+  topics: DiscussionTopic[],
+): TopicDocumentPreview | null {
+  if (meeting.document_url) {
+    return {
+      title: meeting.title,
+      documentUrl: meeting.document_url,
+      documentName: meeting.document_name,
+      documentMimeType: meeting.document_mime_type,
+    };
+  }
+  const matched = topics.find(
+    (tp) =>
+      (meeting.topic_id && tp.id === meeting.topic_id) ||
+      tp.title === meeting.title,
+  );
+  if (matched?.document_url) {
+    return {
+      title: matched.title,
+      documentUrl: matched.document_url,
+      documentName: matched.document_name,
+      documentMimeType: matched.document_mime_type,
+    };
+  }
+  return null;
+}
+
+function sortDraftMeetings(drafts: LeaderMeeting[]): LeaderMeeting[] {
+  return [...drafts].sort((a, b) => {
+    const aTime = a.scheduled_start_at
+      ? Date.parse(a.scheduled_start_at)
+      : Number.MAX_SAFE_INTEGER;
+    const bTime = b.scheduled_start_at
+      ? Date.parse(b.scheduled_start_at)
+      : Number.MAX_SAFE_INTEGER;
+    return aTime - bTime;
+  });
+}
+
 export function LeaderDashboardPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -72,6 +117,8 @@ export function LeaderDashboardPage() {
   const [selectedTopic, setSelectedTopic] = useState<DiscussionTopic | null>(
     null,
   );
+  const [selectedDraftMeeting, setSelectedDraftMeeting] =
+    useState<LeaderMeeting | null>(null);
   const [previewDoc, setPreviewDoc] = useState<TopicDocumentPreview | null>(
     null,
   );
@@ -96,13 +143,22 @@ export function LeaderDashboardPage() {
     queryKey: ["leader-dashboard", groupId],
     enabled: Boolean(groupId),
     queryFn: async () => {
-      const [roster, activeTopics, sentReports, activeMeetings] =
+      const [roster, activeTopics, sentReports, groupMeetings] =
         await Promise.all([
           LeaderService.getGroupRoster(groupId),
           DiscussionReportService.getActiveTopics(),
           DiscussionReportService.getGroupReports(groupId),
-          LeaderService.getActiveMeetings(groupId),
+          LeaderService.getGroupMeetings(groupId),
         ]);
+
+      const activeMeetings = groupMeetings
+        .filter((m) => m.status === "ACTIVE" || m.status === "CHECKOUT_PENDING")
+        .sort((a, b) =>
+          (b.actual_start_at || "").localeCompare(a.actual_start_at || ""),
+        );
+      const draftMeetings = sortDraftMeetings(
+        groupMeetings.filter((m) => m.status === "DRAFT"),
+      );
 
       const activeMeeting = activeMeetings[0] || null;
       const attMap: Record<string, AttendanceStatusEntry> = {};
@@ -134,6 +190,7 @@ export function LeaderDashboardPage() {
         topics: activeTopics,
         reportsCount: sentReports.length,
         activeMeetings,
+        draftMeetings,
         activeMeeting,
         attMap,
       };
@@ -148,6 +205,7 @@ export function LeaderDashboardPage() {
   const topics = dashboardData?.topics || [];
   const reportsCount = dashboardData?.reportsCount || 0;
   const activeMeetings = dashboardData?.activeMeetings || [];
+  const draftMeetings = dashboardData?.draftMeetings || [];
   const activeMeeting = dashboardData?.activeMeeting || null;
 
   const attendanceMap = useMemo(
@@ -209,49 +267,54 @@ export function LeaderDashboardPage() {
     );
   }, [activeMeeting]);
 
-  const slides = activeMeetings.length > 0 ? activeMeetings : topics;
-  const currentSlide =
-    slides[Math.min(slideIndex, Math.max(0, slides.length - 1))];
-  const isMeetingActive = Boolean(activeMeeting);
+  const pendingSlides: PendingDashboardSlide[] = useMemo(() => {
+    const coveredTopicIds = new Set(
+      draftMeetings.map((m) => m.topic_id).filter(Boolean),
+    );
+    return [
+      ...draftMeetings.map((meeting) => ({
+        kind: "draft" as const,
+        id: meeting.id,
+        meeting,
+      })),
+      ...topics
+        .filter((tp) => !coveredTopicIds.has(tp.id))
+        .map((topic) => ({
+          kind: "topic" as const,
+          id: topic.id,
+          topic,
+        })),
+    ];
+  }, [draftMeetings, topics]);
 
-  // Resolve attached Admin document either on live meeting or matching topic
+  const isMeetingActive = Boolean(activeMeeting);
+  const slideCount = isMeetingActive
+    ? activeMeetings.length
+    : pendingSlides.length;
+  const clampedSlideIndex = Math.min(slideIndex, Math.max(0, slideCount - 1));
+  const currentPendingSlide =
+    !isMeetingActive && pendingSlides.length > 0
+      ? pendingSlides[clampedSlideIndex]
+      : null;
+
   const activeHeroDoc: TopicDocumentPreview | null = useMemo(() => {
     if (isMeetingActive && activeMeeting) {
-      if (activeMeeting.document_url) {
-        return {
-          title: activeMeeting.title,
-          documentUrl: activeMeeting.document_url,
-          documentName: activeMeeting.document_name,
-          documentMimeType: activeMeeting.document_mime_type,
-        };
-      }
-      const matched = topics.find(
-        (tp) =>
-          (activeMeeting.topic_id && tp.id === activeMeeting.topic_id) ||
-          tp.title === activeMeeting.title,
-      );
-      if (matched?.document_url) {
-        return {
-          title: matched.title,
-          documentUrl: matched.document_url,
-          documentName: matched.document_name,
-          documentMimeType: matched.document_mime_type,
-        };
-      }
-      return null;
+      return resolveMeetingHeroDoc(activeMeeting, topics);
     }
-
-    const topicSlide = currentSlide as DiscussionTopic | undefined;
-    if (topicSlide?.document_url) {
+    if (!currentPendingSlide) return null;
+    if (currentPendingSlide.kind === "draft") {
+      return resolveMeetingHeroDoc(currentPendingSlide.meeting, topics);
+    }
+    if (currentPendingSlide.topic.document_url) {
       return {
-        title: topicSlide.title,
-        documentUrl: topicSlide.document_url,
-        documentName: topicSlide.document_name,
-        documentMimeType: topicSlide.document_mime_type,
+        title: currentPendingSlide.topic.title,
+        documentUrl: currentPendingSlide.topic.document_url,
+        documentName: currentPendingSlide.topic.document_name,
+        documentMimeType: currentPendingSlide.topic.document_mime_type,
       };
     }
     return null;
-  }, [isMeetingActive, activeMeeting, topics, currentSlide]);
+  }, [isMeetingActive, activeMeeting, topics, currentPendingSlide]);
 
   const ethiopicDay = new Intl.DateTimeFormat("am-ET", {
     calendar: "ethiopic",
@@ -262,17 +325,23 @@ export function LeaderDashboardPage() {
     month: "short",
   }).format(new Date());
 
-  const handleOpenStart = (topic?: DiscussionTopic) => {
-    const target = topic || topics[0] || null;
+  const handleOpenStart = (slide?: PendingDashboardSlide | null) => {
+    const target = slide ?? currentPendingSlide ?? pendingSlides[0] ?? null;
     if (!target) {
       toast.info(
         locale === "am"
-          ? "እባክዎ ከአስተዳዳሪ አዲስ የውይይት አጀንዳ እስኪላክ ይጠብቁ"
-          : "Waiting for Super Admin to publish an official agenda",
+          ? "እባክዎ ከአስተዳዳሪ አዲስ ስብሰባ ወይም የውይይት አጀንዳ እስኪላክ ይጠብቁ"
+          : "Waiting for Super Admin to publish an agenda or schedule a meeting",
       );
       return;
     }
-    setSelectedTopic(target);
+    if (target.kind === "draft") {
+      setSelectedTopic(null);
+      setSelectedDraftMeeting(target.meeting);
+    } else {
+      setSelectedDraftMeeting(null);
+      setSelectedTopic(target.topic);
+    }
     setStartModalOpen(true);
   };
 
@@ -281,17 +350,19 @@ export function LeaderDashboardPage() {
     try {
       const result = await refetch();
       const refreshedTopics = result.data?.topics || [];
-      if (refreshedTopics.length === 0) {
+      const refreshedDrafts = result.data?.draftMeetings || [];
+      const totalCount = refreshedTopics.length + refreshedDrafts.length;
+      if (totalCount === 0) {
         toast.info(
           locale === "am"
-            ? "አዲስ አጀንዳ ገና አልተላከም — ከዋና አስተዳዳሪ በመጠበቅ ላይ"
-            : "No new official agenda yet from Super Admin",
+            ? "አዲስ ስብሰባ ወይም አጀንዳ ገና አልተላከም — ከዋና አስተዳዳሪ በመጠበቅ ላይ"
+            : "No new scheduled meeting or official agenda yet from Super Admin",
         );
       } else {
         toast.success(
           locale === "am"
-            ? `${refreshedTopics.length} ይፋዊ አጀንዳ ተገኝቷል`
-            : `${refreshedTopics.length} agenda(s) loaded`,
+            ? `${totalCount} ዝግጁ ስብሰባ/አጀንዳ ተገኝቷል`
+            : `${totalCount} scheduled meeting(s)/agenda(s) loaded`,
         );
       }
     } finally {
@@ -428,10 +499,14 @@ export function LeaderDashboardPage() {
           {/* Upper Grid: Direct Headline + Description Left | Bigger Circular Seal at Top-Right Corner */}
           <div className="grid grid-cols-[1fr_auto] items-start gap-x-4 sm:gap-x-6 gap-y-2.5">
             <div
-              key={currentSlide ? currentSlide.id : "waiting-agenda"}
+              key={
+                isMeetingActive
+                  ? activeMeeting?.id || "active"
+                  : currentPendingSlide?.id || "waiting-agenda"
+              }
               className="col-start-1 row-start-1 min-w-0 space-y-2 animate-agenda-swap"
             >
-              {isMeetingActive && (
+              {isMeetingActive ? (
                 <div className="flex flex-wrap items-center gap-2 text-xs font-medium tabular-nums">
                   <span className="text-emerald-200">
                     {locale === "am"
@@ -462,15 +537,41 @@ export function LeaderDashboardPage() {
                     </span>
                   )}
                 </div>
-              )}
+              ) : currentPendingSlide?.kind === "draft" ? (
+                <div className="flex flex-wrap items-center gap-2 text-xs font-medium tabular-nums">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#F5C451]/20 border border-[#F5C451]/45 text-[#FFE59A]">
+                    <CalendarBlank size={13} weight="fill" />
+                    <span>
+                      {locale === "am"
+                        ? "የተመደበ ስብሰባ"
+                        : "Scheduled meeting"}
+                    </span>
+                  </span>
+                  {currentPendingSlide.meeting.scheduled_start_at && (
+                    <span className="text-sky-100/90">
+                      {new Date(
+                        currentPendingSlide.meeting.scheduled_start_at,
+                      ).toLocaleString([], {
+                        month: "short",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                  )}
+                </div>
+              ) : null}
 
               <h2 className="text-[19px] sm:text-xl lg:text-2xl font-medium text-white font-heading leading-snug">
                 {isMeetingActive
                   ? activeMeeting?.title || "የዛሬው ስብሰባ"
-                  : (currentSlide as DiscussionTopic | undefined)?.title ||
-                    (locale === "am"
-                      ? "አዲስ የውይይት አጀንዳ ከአስተዳዳሪ በመጠበቅ ላይ"
-                      : "Waiting for official agenda from Admin")}
+                  : currentPendingSlide?.kind === "draft"
+                    ? currentPendingSlide.meeting.title
+                    : currentPendingSlide?.kind === "topic"
+                      ? currentPendingSlide.topic.title
+                      : locale === "am"
+                        ? "አዲስ የውይይት አጀንዳ ከአስተዳዳሪ በመጠበቅ ላይ"
+                        : "Waiting for official agenda from Admin"}
               </h2>
 
               <p className="hidden sm:block text-sm text-sky-50/85 leading-relaxed line-clamp-2 max-w-2xl">
@@ -478,10 +579,16 @@ export function LeaderDashboardPage() {
                   ? locale === "am"
                     ? `${verifiedCount} ከ ${roster.length} አባላት በQR ወይም በPIN ተረጋግጠዋል`
                     : `${verifiedCount} of ${roster.length} members checked in via QR or PIN`
-                  : (currentSlide as DiscussionTopic | undefined)?.description ||
-                    (locale === "am"
-                      ? "ስብሰባ የሚጀመረው በዋና አስተዳዳሪ የተላከ አጀንዳ ሲኖር ብቻ ነው።"
-                      : "Meetings can be launched once Super Admin publishes an agenda.")}
+                  : currentPendingSlide?.kind === "draft"
+                    ? currentPendingSlide.meeting.agenda ||
+                      (locale === "am"
+                        ? "በዋና አስተዳዳሪ የተመደበ ስብሰባ — ሲዘጋጁ GPS በማረጋገጥ ያስጀምሩ።"
+                        : "Scheduled meeting from Super Admin — verify venue GPS to launch.")
+                    : currentPendingSlide?.kind === "topic"
+                      ? currentPendingSlide.topic.description
+                      : locale === "am"
+                        ? "ስብሰባ የሚጀመረው በዋና አስተዳዳሪ የተላከ አጀንዳ ሲኖር ብቻ ነው።"
+                        : "Meetings can be launched once Super Admin publishes an agenda."}
               </p>
             </div>
 
@@ -502,19 +609,25 @@ export function LeaderDashboardPage() {
                 ? locale === "am"
                   ? `${verifiedCount} ከ ${roster.length} አባላት በQR ወይም በPIN ተረጋግጠዋል`
                   : `${verifiedCount} of ${roster.length} members checked in via QR or PIN`
-                : (currentSlide as DiscussionTopic | undefined)?.description ||
-                  (locale === "am"
-                    ? "ስብሰባ የሚጀመረው በዋና አስተዳዳሪ የተላከ አጀንዳ ሲኖር ብቻ ነው።"
-                    : "Meetings can be launched once Super Admin publishes an agenda.")}
+                : currentPendingSlide?.kind === "draft"
+                  ? currentPendingSlide.meeting.agenda ||
+                    (locale === "am"
+                      ? "በዋና አስተዳዳሪ የተመደበ ስብሰባ — ሲዘጋጁ GPS በማረጋገጥ ያስጀምሩ።"
+                      : "Scheduled meeting from Super Admin — verify venue GPS to launch.")
+                  : currentPendingSlide?.kind === "topic"
+                    ? currentPendingSlide.topic.description
+                    : locale === "am"
+                      ? "ስብሰባ የሚጀመረው በዋና አስተዳዳሪ የተላከ አጀንዳ ሲኖር ብቻ ነው።"
+                      : "Meetings can be launched once Super Admin publishes an agenda."}
             </p>
           </div>
 
-          {slides.length > 1 && (
+          {slideCount > 1 && (
             <div className="inline-flex items-center gap-1 bg-white/15 border border-white/25 rounded-lg p-0.5">
               <button
                 type="button"
                 onClick={() =>
-                  setSlideIndex((i) => (i > 0 ? i - 1 : slides.length - 1))
+                  setSlideIndex((i) => (i > 0 ? i - 1 : slideCount - 1))
                 }
                 className="w-7 h-7 rounded-md hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-[background-color,transform] duration-150"
                 aria-label="Previous"
@@ -522,13 +635,11 @@ export function LeaderDashboardPage() {
                 <CaretLeft size={14} weight="bold" />
               </button>
               <span className="text-xs font-mono text-white px-2 tabular-nums">
-                {slideIndex + 1}/{slides.length}
+                {clampedSlideIndex + 1}/{slideCount}
               </span>
               <button
                 type="button"
-                onClick={() =>
-                  setSlideIndex((i) => (i + 1) % slides.length)
-                }
+                onClick={() => setSlideIndex((i) => (i + 1) % slideCount)}
                 className="w-7 h-7 rounded-md hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-[background-color,transform] duration-150"
                 aria-label="Next"
               >
@@ -623,13 +734,11 @@ export function LeaderDashboardPage() {
                 </button>
               </div>
             </div>
-          ) : topics.length > 0 ? (
+          ) : currentPendingSlide ? (
             <div className="pt-3.5 border-t border-white/20 flex flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={() =>
-                  handleOpenStart(currentSlide as DiscussionTopic | undefined)
-                }
+                onClick={() => handleOpenStart(currentPendingSlide)}
                 className="group h-11 px-5 rounded-xl bg-white hover:bg-sky-50 active:scale-[0.985] text-[#005894] font-medium text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-[background-color,transform] duration-150"
               >
                 <Play
@@ -638,14 +747,24 @@ export function LeaderDashboardPage() {
                   className="text-[#005894] group-hover:translate-x-0.5 transition-transform duration-150"
                 />
                 <span>
-                  {locale === "am" ? "ስብሰባ ጀምር" : "Start official session"}
+                  {currentPendingSlide.kind === "draft"
+                    ? locale === "am"
+                      ? "የተመደበውን ስብሰባ ጀምር"
+                      : "Launch scheduled session"
+                    : locale === "am"
+                      ? "ስብሰባ ጀምር"
+                      : "Start official session"}
                 </span>
               </button>
 
               <span className="text-xs text-sky-50/85">
-                {locale === "am"
-                  ? "ከዋና አስተዳዳሪ የተላከ ዝግጁ አጀንዳ"
-                  : "Published by Super Admin"}
+                {currentPendingSlide.kind === "draft"
+                  ? locale === "am"
+                    ? "ከዋና አስተዳዳሪ የተመደበ ስብሰባ"
+                    : "Scheduled by Super Admin"
+                  : locale === "am"
+                    ? "ከዋና አስተዳዳሪ የተላከ ዝግጁ አጀንዳ"
+                    : "Published by Super Admin"}
               </span>
             </div>
           ) : (
@@ -693,7 +812,7 @@ export function LeaderDashboardPage() {
         <button
           type="button"
           onClick={() =>
-            isMeetingActive ? setHubOpen(true) : handleOpenStart(topics[0])
+            isMeetingActive ? setHubOpen(true) : handleOpenStart(pendingSlides[0])
           }
           className="group text-left rounded-2xl bg-[#005894] hover:bg-[#004A7A] active:scale-[0.985] border border-[#05386B] text-white p-4 flex flex-col justify-between gap-3 transition-[background-color,transform] duration-150"
         >
@@ -724,7 +843,7 @@ export function LeaderDashboardPage() {
             <div className="text-[11px] text-sky-100 tabular-nums mt-0.5">
               {isMeetingActive
                 ? `${verifiedCount}/${roster.length} verified`
-                : topics.length > 0
+                : pendingSlides.length > 0
                   ? locale === "am"
                     ? "በ1 ጠቅታ ይጀምሩ"
                     : "1-tap GPS + QR"
@@ -745,7 +864,7 @@ export function LeaderDashboardPage() {
               <CalendarBlank size={18} weight="fill" />
             </span>
             <span className="text-lg font-medium text-slate-900 tabular-nums font-heading">
-              {topics.length}
+              {pendingSlides.length}
             </span>
           </div>
           <div>
@@ -753,13 +872,17 @@ export function LeaderDashboardPage() {
               {locale === "am" ? "አጀንዳዎችና ስብሰባ" : "Agendas & Sessions"}
             </div>
             <div className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
-              {topicsWithDocs.length > 0
+              {draftMeetings.length > 0
                 ? locale === "am"
-                  ? `${topicsWithDocs.length} ከሰነድ ጋር`
-                  : `${topicsWithDocs.length} with guides`
-                : locale === "am"
-                  ? "ዝርዝር ክፈት"
-                  : "View schedule"}
+                  ? `${draftMeetings.length} የተመደቡ`
+                  : `${draftMeetings.length} scheduled`
+                : topicsWithDocs.length > 0
+                  ? locale === "am"
+                    ? `${topicsWithDocs.length} ከሰነድ ጋር`
+                    : `${topicsWithDocs.length} with guides`
+                  : locale === "am"
+                    ? "ዝርዝር ክፈት"
+                    : "View schedule"}
             </div>
           </div>
         </button>
@@ -1044,10 +1167,20 @@ export function LeaderDashboardPage() {
       <StartMeetingModal
         open={startModalOpen}
         topic={selectedTopic}
-        onClose={() => setStartModalOpen(false)}
+        draftMeeting={selectedDraftMeeting}
+        onClose={() => {
+          setStartModalOpen(false);
+          setSelectedTopic(null);
+          setSelectedDraftMeeting(null);
+        }}
         onStarted={() => {
           setStartModalOpen(false);
+          setSelectedTopic(null);
+          setSelectedDraftMeeting(null);
           refreshDashboard();
+          queryClient.invalidateQueries({
+            queryKey: ["leader-meetings", groupId],
+          });
           setHubOpen(true);
         }}
       />

@@ -61,6 +61,32 @@ export const MemberService = {
         };
       }
 
+      const { data: draftMeetings } = await supabase
+        .from("meetings")
+        .select(
+          "id, title, status, scheduled_start_at, created_at, location_radius_meters, latitude, longitude",
+        )
+        .eq("group_id", groupId)
+        .eq("status", "DRAFT")
+        .order("scheduled_start_at", { ascending: true, nullsFirst: false })
+        .order("created_at", { ascending: false })
+        .limit(1);
+
+      if (draftMeetings && draftMeetings.length > 0) {
+        const draft = draftMeetings[0];
+        return {
+          meetingId: draft.id,
+          title: draft.title || "መደበኛ ስብሰባ (Scheduled Meeting)",
+          status: "UPCOMING",
+          actual_start_at: draft.scheduled_start_at || draft.created_at,
+          hasCheckedIn: false,
+          hasCheckedOut: false,
+          location_radius_meters: draft.location_radius_meters || 50,
+          latitude: draft.latitude ?? undefined,
+          longitude: draft.longitude ?? undefined,
+        };
+      }
+
       const { data: occ } = await supabase
         .from("meeting_occurrences")
         .select("id, expected_start_at")

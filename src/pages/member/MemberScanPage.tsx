@@ -106,7 +106,11 @@ export function MemberScanPage() {
           (meetingInfo.status !== "ACTIVE" &&
             meetingInfo.status !== "CHECKOUT_PENDING")
         ) {
-          toast.error("በአሁኑ ሰዓት የሚካሄድ ንቁ ስብሰባ የለም። (No active meeting)");
+          toast.error(
+            meetingInfo?.status === "UPCOMING"
+              ? "ስብሰባው ተመድቧል ነገር ግን ገና በሰብሳቢው አልተጀመረም። (Scheduled — waiting for leader to start)"
+              : "በአሁኑ ሰዓት የሚካሄድ ንቁ ስብሰባ የለም። (No active meeting)",
+          );
           setScanState("idle");
           processingRef.current = false;
           return;
