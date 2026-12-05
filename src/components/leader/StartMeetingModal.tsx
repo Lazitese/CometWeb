@@ -3,7 +3,6 @@ import {
   CaretRight,
   CheckCircle,
   Compass,
-  FileText,
   Play,
   Warning,
   X,
@@ -18,7 +17,10 @@ import {
   getBrowserCoordinates,
   type VenueDistanceEvaluation,
 } from "@/lib/geo";
-import { TopicDocumentModal } from "@/components/leader/TopicDocumentModal";
+import {
+  AttachmentFileIcon,
+  TopicDocumentModal,
+} from "@/components/leader/TopicDocumentModal";
 
 interface StartMeetingModalProps {
   open: boolean;
@@ -305,16 +307,22 @@ export function StartMeetingModal({
                   <button
                     type="button"
                     onClick={() => setDocOpen(true)}
-                    className="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-lg bg-[#E8F4FC] hover:bg-[#D6ECFA] border border-[#0077BE]/15 text-xs font-medium text-[#005F99] transition-colors"
+                    className="w-full min-w-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2.5 rounded-lg bg-[#E8F4FC] hover:bg-[#D6ECFA] border border-[#0077BE]/15 text-xs font-medium text-[#005F99] text-left transition-colors"
                   >
-                    <span className="flex items-center gap-2 min-w-0">
-                      <FileText size={16} weight="fill" className="shrink-0" />
+                    <span className="flex items-center gap-2 min-w-0 flex-1 basis-[160px]">
+                      <AttachmentFileIcon
+                        documentUrl={displayDocUrl}
+                        documentName={displayDocName}
+                        size={16}
+                        weight="fill"
+                        className="shrink-0"
+                      />
                       <span className="truncate">
                         {displayDocName ||
                           (isAm ? "የስብሰባው ሰነድ" : "Briefing document")}
                       </span>
                     </span>
-                    <span className="shrink-0 underline">
+                    <span className="shrink-0 underline ml-auto sm:ml-0">
                       {isAm ? "ሰነድ ክፈት" : "View doc"}
                     </span>
                   </button>

@@ -11,7 +11,6 @@ import {
   CaretRight,
   CheckCircle,
   Clock,
-  FilePdf,
   FileText,
   Key,
   MagnifyingGlass,
@@ -59,6 +58,7 @@ import {
   type DiscussionReportInitialData,
 } from "@/components/leader/DiscussionReportModal";
 import {
+  AttachmentFileIcon,
   TopicDocumentModal,
   type TopicDocumentPreview,
 } from "@/components/leader/TopicDocumentModal";
@@ -618,63 +618,76 @@ export function LeaderDashboardPage() {
             </p>
           </div>
 
-          {slideCount > 1 && (
-            <div className="inline-flex items-center gap-1 bg-white/15 border border-white/25 rounded-lg p-0.5">
-              <button
-                type="button"
-                onClick={() =>
-                  setSlideIndex((i) => (i > 0 ? i - 1 : slideCount - 1))
-                }
-                className="w-7 h-7 rounded-md hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-[background-color,transform] duration-150"
-                aria-label="Previous"
-              >
-                <CaretLeft size={14} weight="bold" />
-              </button>
-              <span className="text-xs font-mono text-white px-2 tabular-nums">
-                {clampedSlideIndex + 1}/{slideCount}
-              </span>
-              <button
-                type="button"
-                onClick={() => setSlideIndex((i) => (i + 1) % slideCount)}
-                className="w-7 h-7 rounded-md hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-[background-color,transform] duration-150"
-                aria-label="Next"
-              >
-                <CaretRight size={14} weight="bold" />
-              </button>
-            </div>
-          )}
+          {(slideCount > 1 || activeHeroDoc) && (
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 min-w-0">
+              {slideCount > 1 && (
+                <div className="inline-flex items-center self-start sm:self-auto gap-1 bg-white/15 border border-white/25 rounded-lg p-0.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSlideIndex((i) => (i > 0 ? i - 1 : slideCount - 1))
+                    }
+                    className="w-7 h-7 rounded-md hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-[background-color,transform] duration-150"
+                    aria-label="Previous"
+                  >
+                    <CaretLeft size={14} weight="bold" />
+                  </button>
+                  <span className="text-xs font-mono text-white px-2 tabular-nums">
+                    {clampedSlideIndex + 1}/{slideCount}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSlideIndex((i) => (i + 1) % slideCount)}
+                    className="w-7 h-7 rounded-md hover:bg-white/20 active:scale-95 flex items-center justify-center text-white transition-[background-color,transform] duration-150"
+                    aria-label="Next"
+                  >
+                    <CaretRight size={14} weight="bold" />
+                  </button>
+                </div>
+              )}
 
-          {/* Admin Uploaded Document Bar */}
-          {activeHeroDoc && (
-            <button
-              type="button"
-              onClick={() => setPreviewDoc(activeHeroDoc)}
-              className="group w-full sm:w-auto inline-flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/22 border border-white/25 active:scale-[0.99] text-left transition-[background-color,transform] duration-150"
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <span className="w-8 h-8 rounded-lg bg-[#F5C451] text-[#004A7C] flex items-center justify-center shrink-0">
-                  <FilePdf size={17} weight="fill" />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[11px] text-sky-50/85">
-                    {locale === "am"
-                      ? "ከአስተዳዳሪ የተላከ ሰነድ"
-                      : "Admin briefing doc"}
+              {/* Admin Uploaded Document Bar */}
+              {activeHeroDoc && (
+                <button
+                  type="button"
+                  onClick={() => setPreviewDoc(activeHeroDoc)}
+                  className="group w-full sm:w-auto sm:flex-1 sm:max-w-xl min-w-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3 px-3 sm:px-3.5 py-2.5 rounded-xl bg-white/15 hover:bg-white/22 border border-white/25 active:scale-[0.99] text-left transition-[background-color,transform] duration-150"
+                >
+                  <span className="flex items-center gap-2.5 min-w-0 flex-1 basis-[170px]">
+                    <span className="w-8 h-8 rounded-lg bg-[#F5C451] text-[#004A7C] flex items-center justify-center shrink-0">
+                      <AttachmentFileIcon
+                        documentUrl={activeHeroDoc.documentUrl}
+                        documentName={activeHeroDoc.documentName}
+                        documentMimeType={activeHeroDoc.documentMimeType}
+                        size={17}
+                        weight="fill"
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[11px] text-sky-50/85 truncate">
+                        {locale === "am"
+                          ? "ከአስተዳዳሪ የተላከ ሰነድ"
+                          : "Admin briefing doc"}
+                      </span>
+                      <span
+                        title={activeHeroDoc.documentName || activeHeroDoc.title}
+                        className="block text-xs font-medium text-white truncate"
+                      >
+                        {activeHeroDoc.documentName || activeHeroDoc.title}
+                      </span>
+                    </span>
                   </span>
-                  <span className="block text-xs font-medium text-white truncate max-w-[200px] sm:max-w-[340px]">
-                    {activeHeroDoc.documentName || activeHeroDoc.title}
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white text-[#005F99] text-xs font-medium shrink-0 ml-auto sm:ml-0">
+                    <span>{locale === "am" ? "ሰነድ አሳይ" : "Open doc"}</span>
+                    <CaretRight
+                      size={12}
+                      weight="bold"
+                      className="group-hover:translate-x-0.5 transition-transform duration-150"
+                    />
                   </span>
-                </span>
-              </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white text-[#005F99] text-xs font-medium shrink-0">
-                <span>{locale === "am" ? "ሰነድ አሳይ" : "Open doc"}</span>
-                <CaretRight
-                  size={12}
-                  weight="bold"
-                  className="group-hover:translate-x-0.5 transition-transform duration-150"
-                />
-              </span>
-            </button>
+                </button>
+              )}
+            </div>
           )}
 
           {/* Live Progress Strip OR 1-Tap Launch / Minimal Sync Footer */}

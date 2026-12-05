@@ -4,7 +4,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarCheck,
   ClockCountdown,
-  FilePdf,
   FileText,
   Play,
   Plus,
@@ -36,6 +35,7 @@ import {
   type DiscussionReportInitialData,
 } from "@/components/leader/DiscussionReportModal";
 import {
+  AttachmentFileIcon,
   TopicDocumentModal,
   type TopicDocumentPreview,
 } from "@/components/leader/TopicDocumentModal";
@@ -157,6 +157,29 @@ export function LeaderMeetingsPage() {
     }
     return null;
   };
+
+  const renderAttachmentButton = (doc: TopicDocumentPreview) => (
+    <button
+      type="button"
+      onClick={() => setPreviewDoc(doc)}
+      className="w-full min-w-0 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F5F8FC] hover:bg-[#E8F4FC] border border-slate-900/[0.08] text-xs font-medium text-[#00589E] text-left transition-colors"
+    >
+      <span className="flex items-center gap-2 min-w-0 flex-1 basis-[160px]">
+        <AttachmentFileIcon
+          documentUrl={doc.documentUrl}
+          documentName={doc.documentName}
+          documentMimeType={doc.documentMimeType}
+          size={16}
+          weight="regular"
+          className="shrink-0 text-slate-500"
+        />
+        <span className="truncate">{doc.documentName || "የውይይት ሰነድ"}</span>
+      </span>
+      <span className="shrink-0 underline ml-auto sm:ml-0">
+        {isAm ? "ሰነድ እይ" : "View doc"}
+      </span>
+    </button>
+  );
 
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ["leader-meetings", groupId] });
@@ -365,30 +388,13 @@ export function LeaderMeetingsPage() {
                       </p>
                     )}
 
-                    {tp.document_url && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPreviewDoc({
-                            title: tp.title,
-                            documentUrl: tp.document_url!,
-                            documentName: tp.document_name,
-                            documentMimeType: tp.document_mime_type,
-                          })
-                        }
-                        className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F5F8FC] hover:bg-[#E8F4FC] border border-slate-900/[0.08] text-xs font-medium text-[#00589E] transition-colors"
-                      >
-                        <span className="flex items-center gap-2 min-w-0">
-                          <FilePdf size={16} weight="regular" className="shrink-0 text-slate-500" />
-                          <span className="truncate">
-                            {tp.document_name || "የውይይት ሰነድ"}
-                          </span>
-                        </span>
-                        <span className="shrink-0 underline">
-                          {isAm ? "ሰነድ እይ" : "View doc"}
-                        </span>
-                      </button>
-                    )}
+                    {tp.document_url &&
+                      renderAttachmentButton({
+                        title: tp.title,
+                        documentUrl: tp.document_url,
+                        documentName: tp.document_name,
+                        documentMimeType: tp.document_mime_type,
+                      })}
                   </div>
 
                   <button
@@ -437,27 +443,7 @@ export function LeaderMeetingsPage() {
                         </p>
                       )}
 
-                      {mDoc && (
-                        <button
-                          type="button"
-                          onClick={() => setPreviewDoc(mDoc)}
-                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F5F8FC] hover:bg-[#E8F4FC] border border-slate-900/[0.08] text-xs font-medium text-[#00589E] transition-colors"
-                        >
-                          <span className="flex items-center gap-2 min-w-0">
-                            <FilePdf
-                              size={16}
-                              weight="regular"
-                              className="shrink-0 text-slate-500"
-                            />
-                            <span className="truncate">
-                              {mDoc.documentName || "የውይይት ሰነድ"}
-                            </span>
-                          </span>
-                          <span className="shrink-0 underline">
-                            {isAm ? "ሰነድ እይ" : "View doc"}
-                          </span>
-                        </button>
-                      )}
+                      {mDoc && renderAttachmentButton(mDoc)}
                     </div>
 
                     <button
@@ -525,27 +511,7 @@ export function LeaderMeetingsPage() {
                           </span>
                         )}
                       </div>
-                      {mDoc && (
-                        <button
-                          type="button"
-                          onClick={() => setPreviewDoc(mDoc)}
-                          className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#F5F8FC] hover:bg-[#E8F4FC] border border-slate-900/[0.08] text-xs font-medium text-[#00589E] transition-colors"
-                        >
-                          <span className="flex items-center gap-2 min-w-0">
-                            <FilePdf
-                              size={16}
-                              weight="regular"
-                              className="shrink-0 text-slate-500"
-                            />
-                            <span className="truncate">
-                              {mDoc.documentName || "የውይይት ሰነድ"}
-                            </span>
-                          </span>
-                          <span className="shrink-0 underline">
-                            {isAm ? "ሰነድ እይ" : "View doc"}
-                          </span>
-                        </button>
-                      )}
+                      {mDoc && renderAttachmentButton(mDoc)}
                     </div>
 
                     <button
