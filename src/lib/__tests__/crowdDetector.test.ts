@@ -88,12 +88,30 @@ describe("Face-only detector headcount and +-2 tolerance", () => {
       ),
     ).toBe(true);
 
-    // Hand/object false positive: low-confidence medium box
+    // Close webcam face at 0.56 confidence is accepted
+    expect(
+      isPlausibleHumanFace(
+        {
+          box: { originX: 200, originY: 120, width: 280, height: 290 },
+          confidence: 0.56,
+          keypoints: [
+            { x: 290, y: 210 },
+            { x: 390, y: 212 },
+            { x: 340, y: 270 },
+            { x: 340, y: 330 },
+          ],
+        },
+        720,
+        540,
+      ),
+    ).toBe(true);
+
+    // Hand/object false positive: low-confidence foreground box
     expect(
       isPlausibleHumanFace(
         {
           box: { originX: 400, originY: 500, width: 220, height: 210 },
-          confidence: 0.49,
+          confidence: 0.42,
           keypoints: [
             { x: 460, y: 560 },
             { x: 540, y: 562 },

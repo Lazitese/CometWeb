@@ -100,13 +100,13 @@ const FULL_RANGE_CDN_URL =
   "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_full_range/float16/1/blaze_face_full_range.tflite";
 const SHORT_RANGE_LOCAL_PATH = "/mediapipe/models/blaze_face_short_range.tflite";
 
-const FACE_MIN_CONFIDENCE = 0.5;
-const FACE_SUPPRESSION_THRESHOLD = 0.25;
+const FACE_MIN_CONFIDENCE = 0.45;
+const FACE_SUPPRESSION_THRESHOLD = 0.28;
 
 /**
- * Validates that a candidate detection is a real human face (not a hand,
- * shadow, clothing fold, or background object) using size-aware confidence,
- * aspect ratio, and MediaPipe's 6 facial landmarks (eyes, nose, mouth).
+ * Validates that a candidate detection is a plausible human face (filtering out
+ * hands, elongated objects, and inverted/scattered false positives) without
+ * dropping real close-up, distant back-row, or 3/4-profile faces.
  */
 export function isPlausibleHumanFace(
   candidate: FaceDetectionBox,
@@ -117,41 +117,40 @@ export function isPlausibleHumanFace(
   if (
     !Number.isFinite(box.width) ||
     !Number.isFinite(box.height) ||
-    box.width < 14 ||
-    box.height < 14
+    box.width < 12 ||
+    box.height < 12
   ) {
     return false;
   }
 
-  // Human faces (frontal to 3/4 profile) have a compact aspect ratio
+  // Reject elongated arms, poles, and flat horizontal bars
   const aspect = box.width / box.height;
-  if (aspect < 0.6 || aspect > 1.48) {
+  if (aspect < 0.5 || aspect > 1.65) {
     return false;
   }
 
-  // Size-aware confidence: close foreground hands/objects need higher score,
-  // while small back-row faces in 11-35 person rooms are allowed down to 0.50
-  // when their facial landmarks verify cleanly.
   const relWidth = frameWidth > 0 ? box.width / frameWidth : 0.1;
   const relHeight = frameHeight > 0 ? box.height / frameHeight : 0.1;
-  if (relWidth > 0.72 || relHeight > 0.78) {
+  if (relWidth > 0.85 || relHeight > 0.85) {
     return false;
   }
 
-  const minConf =
-    relWidth > 0.35 ? 0.72 : relWidth > 0.08 ? 0.58 : FACE_MIN_CONFIDENCE;
+  // Balanced BlazeFace Full-Range thresholds: rejects 0.35-0.44 hand/object clutter
+  // while keeping real close webcam faces and small distant back-row faces.
+  const minConf = relWidth > 0.12 ? 0.48 : FACE_MIN_CONFIDENCE;
   if (confidence < minConf) {
     return false;
   }
 
-  // Verify BlazeFace facial keypoints: [rightEye, leftEye, noseTip, mouthCenter, ...]
+  // Sanity-check BlazeFace facial keypoints when present:
+  // [rightEye, leftEye, noseTip, mouthCenter, ...]
   if (!keypoints || keypoints.length < 4) {
-    return confidence >= 0.65;
+    return confidence >= 0.5;
   }
 
   const [rightEye, leftEye, nose, mouth] = keypoints;
-  const marginX = box.width * 0.16;
-  const marginY = box.height * 0.16;
+  const marginX = box.width * 0.35;
+  const marginY = box.height * 0.35;
   const minX = box.originX - marginX;
   const maxX = box.originX + box.width + marginX;
   const minY = box.originY - marginY;
@@ -170,28 +169,9 @@ export function isPlausibleHumanFace(
     }
   }
 
+  // Upright human faces always have eyes above mouth
   const avgEyeY = (rightEye.y + leftEye.y) / 2;
-  const eyeMouthDy = mouth.y - avgEyeY;
-  if (eyeMouthDy < box.height * 0.14 || eyeMouthDy > box.height * 0.74) {
-    return false;
-  }
-
-  // Eyes should be roughly level (rejects rotated/random hand shapes)
-  if (Math.abs(rightEye.y - leftEye.y) > box.height * 0.35) {
-    return false;
-  }
-
-  // Nose must lie vertically between eyes and mouth
-  if (
-    nose.y < avgEyeY - box.height * 0.06 ||
-    nose.y > mouth.y + box.height * 0.06
-  ) {
-    return false;
-  }
-
-  // Eyes must have plausible horizontal separation (frontal or 3/4 profile)
-  const eyeDistX = Math.abs(leftEye.x - rightEye.x);
-  if (eyeDistX < box.width * 0.12 || eyeDistX > box.width * 0.92) {
+  if (mouth.y <= avgEyeY + box.height * 0.05) {
     return false;
   }
 
