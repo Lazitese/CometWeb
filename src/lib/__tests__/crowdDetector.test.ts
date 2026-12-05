@@ -3,6 +3,7 @@ import {
   buildFaceDetectionResult,
   computeOverlappingTiles,
   evaluateHeadcountMatch,
+  isPlausibleHumanFace,
   mergeFaceDetectionsNms,
 } from "../crowdDetector";
 
@@ -43,7 +44,7 @@ describe("Face-only detector headcount and +-2 tolerance", () => {
     expect(res.overlays.every((o) => o.source === "FACE")).toBe(true);
   });
 
-  it("generates overlapping tiles and merges seam-duplicate faces once via NMS", () => {
+  it("generates overlapping tiles (including 3x2 crowd mode) and merges seam-duplicate faces once via NMS", () => {
     const tiles = computeOverlappingTiles(1280, 720, "horizontal");
     expect(tiles).toHaveLength(2);
     expect(tiles[0].x).toBe(0);
@@ -52,6 +53,9 @@ describe("Face-only detector headcount and +-2 tolerance", () => {
 
     const quad = computeOverlappingTiles(1920, 1080, "quad");
     expect(quad).toHaveLength(4);
+
+    const crowd = computeOverlappingTiles(1920, 1080, "crowd");
+    expect(crowd).toHaveLength(6);
 
     const merged = mergeFaceDetectionsNms([
       // Duplicate detection of same distant seam face from full-frame + tile
@@ -63,5 +67,79 @@ describe("Face-only detector headcount and +-2 tolerance", () => {
     expect(merged).toHaveLength(2);
     expect(merged[0].confidence).toBe(0.82);
     expect(merged[1].confidence).toBe(0.78);
+  });
+
+  it("rejects hands/objects with invalid anatomy or low confidence while keeping valid distant faces", () => {
+    // Valid distant back-row face in a 1920x1080 room (small box, valid eyes-nose-mouth)
+    expect(
+      isPlausibleHumanFace(
+        {
+          box: { originX: 900, originY: 220, width: 42, height: 44 },
+          confidence: 0.53,
+          keypoints: [
+            { x: 912, y: 234 }, // right eye
+            { x: 930, y: 235 }, // left eye
+            { x: 921, y: 245 }, // nose
+            { x: 921, y: 254 }, // mouth
+          ],
+        },
+        1920,
+        1080,
+      ),
+    ).toBe(true);
+
+    // Hand/object false positive: low-confidence medium box
+    expect(
+      isPlausibleHumanFace(
+        {
+          box: { originX: 400, originY: 500, width: 220, height: 210 },
+          confidence: 0.49,
+          keypoints: [
+            { x: 460, y: 560 },
+            { x: 540, y: 562 },
+            { x: 500, y: 610 },
+            { x: 500, y: 655 },
+          ],
+        },
+        1920,
+        1080,
+      ),
+    ).toBe(false);
+
+    // Hand/object false positive: scrambled/inverted keypoints (mouth above eyes)
+    expect(
+      isPlausibleHumanFace(
+        {
+          box: { originX: 500, originY: 400, width: 120, height: 120 },
+          confidence: 0.75,
+          keypoints: [
+            { x: 535, y: 470 }, // eyes below mouth
+            { x: 575, y: 472 },
+            { x: 555, y: 450 },
+            { x: 555, y: 430 },
+          ],
+        },
+        1920,
+        1080,
+      ),
+    ).toBe(false);
+
+    // Elongated arm/object aspect ratio rejected
+    expect(
+      isPlausibleHumanFace(
+        {
+          box: { originX: 100, originY: 100, width: 220, height: 80 },
+          confidence: 0.85,
+          keypoints: [
+            { x: 160, y: 125 },
+            { x: 240, y: 125 },
+            { x: 200, y: 145 },
+            { x: 200, y: 160 },
+          ],
+        },
+        1920,
+        1080,
+      ),
+    ).toBe(false);
   });
 });

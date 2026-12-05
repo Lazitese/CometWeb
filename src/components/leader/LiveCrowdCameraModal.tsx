@@ -241,7 +241,7 @@ export function LiveCrowdCameraModal({
         );
         if (stopped) return;
 
-        if (now - lastTileScanAt >= 380) {
+        if (now - lastTileScanAt >= 320) {
           lastTileScanAt = now;
           try {
             cachedTileFaces = await detectTiledRegions(video, "horizontal");
@@ -252,7 +252,7 @@ export function LiveCrowdCameraModal({
 
         if (stopped) return;
         const freshTiles =
-          now - lastTileScanAt <= 650 ? cachedTileFaces : [];
+          now - lastTileScanAt <= 420 ? cachedTileFaces : [];
         const merged = mergeFaceDetectionsNms([...videoFaces, ...freshTiles]);
         const result = buildFaceDetectionResult(merged);
 
@@ -304,7 +304,9 @@ export function LiveCrowdCameraModal({
     ctx.drawImage(video, 0, 0, width, height);
 
     try {
-      const detection = await detectCrowdInFrame(canvas, { multiScale: "quad" });
+      const detection = await detectCrowdInFrame(canvas, {
+        multiScale: "crowd",
+      });
       const match = evaluateHeadcountMatch(
         detection.faceCount,
         recordedAttendanceCount,
