@@ -17,16 +17,19 @@ export function SplashScreen({ ready }: { ready: boolean }) {
         ready ? "opacity-0 pointer-events-none" : "opacity-100"
       }`}
     >
-      <div className="w-24 h-24 rounded-2xl bg-white border border-slate-200/90 p-3 flex items-center justify-center shadow-xs">
+      <div className="w-24 h-24 rounded-full bg-white border border-slate-200/90 p-1 flex items-center justify-center shadow-xs overflow-hidden">
         <img
-          src="/images/logo.png"
-          alt="COMET"
-          className="w-full h-full object-contain"
+          src="/images/govlogo.jpeg"
+          alt="Prosperity Party"
+          className="w-full h-full object-cover rounded-full"
         />
       </div>
-      <div className="text-center space-y-1">
+      <div className="text-center space-y-1 px-4">
         <div className="text-base font-medium text-[#005894] font-heading">
-          COMET Portal
+          አቃቂ ቃሊቲ ክ/ከተማ የሴቶች ክንፍ
+        </div>
+        <div className="text-xs text-slate-500">
+          Prosperity Party · Women&apos;s Wing Sector
         </div>
         <div className="w-24 mx-auto civic-rule rounded-full" />
       </div>

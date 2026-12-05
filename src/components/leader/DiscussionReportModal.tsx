@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { type Dispatch, type SetStateAction, useEffect, useState } from "react";
 import {
   Camera,
   CheckCircle,
   Compass,
   FloppyDisk,
+  Microphone,
   SealCheck,
   ShieldCheck,
   UsersThree,
@@ -23,6 +24,11 @@ import {
   getBrowserCoordinates,
   type VenueDistanceEvaluation,
 } from "@/lib/geo";
+import { appendVoiceTranscript } from "@/lib/speech";
+import {
+  useAmharicDictation,
+  VoiceFieldLabel,
+} from "@/components/common/AmharicVoiceMic";
 import { MeetingElapsedTimer } from "@/components/leader/MeetingElapsedTimer";
 
 export interface DiscussionReportInitialData {
@@ -65,6 +71,13 @@ export function DiscussionReportModal({
   const [submitting, setSubmitting] = useState(false);
   const [submittedReport, setSubmittedReport] =
     useState<DiscussionReportRecord | null>(null);
+  const {
+    activeField: voiceActiveField,
+    interimText: voiceInterimText,
+    isSupported: voiceSupported,
+    toggleField: toggleVoiceField,
+    stopDictation,
+  } = useAmharicDictation();
 
   const [submitCoords, setSubmitCoords] = useState<{
     latitude: number;
@@ -106,7 +119,11 @@ export function DiscussionReportModal({
   );
 
   useEffect(() => {
-    if (!open || !initialData) return;
+    if (!open) {
+      stopDictation();
+      return;
+    }
+    if (!initialData) return;
 
     setSubmittedReport(initialData.existingReport || null);
     setInstitutionName(initialData.woreda || initialData.groupName || "");
@@ -163,14 +180,28 @@ export function DiscussionReportModal({
         setSelectedTopicId(initialData.topicId || null);
       }
     });
-  }, [open, initialData]);
+  }, [open, initialData, stopDictation]);
 
   if (!open || !initialData) return null;
 
   const liveProof = initialData.liveProof;
 
+  const voiceLabelProps = (
+    fieldId: string,
+    setter: Dispatch<SetStateAction<string>>,
+  ) => ({
+    isListening: voiceActiveField === fieldId,
+    interimText: voiceActiveField === fieldId ? voiceInterimText : undefined,
+    disabled: submitting,
+    onToggle: () =>
+      toggleVoiceField(fieldId, (chunk) =>
+        setter((prev) => appendVoiceTranscript(prev, chunk)),
+      ),
+  });
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    stopDictation();
     if (!agendaTopic.trim()) {
       toast.error("እባክዎ የመወያያ አጀንዳ ወይም ርእስ ያስገቡ።");
       return;
@@ -413,6 +444,15 @@ export function DiscussionReportModal({
                 </div>
               </div>
 
+              <div className="rounded-xl px-3.5 py-2.5 border border-[#0077BE]/20 bg-[#E8F4FC]/60 text-[#005894] flex items-center gap-2.5 text-xs">
+                <Microphone size={16} weight="fill" className="shrink-0" />
+                <span className="leading-snug">
+                  {voiceSupported
+                    ? "በሁሉም የሪፖርት መስኮች አጠገብ ያለውን (በድምፅ) ቁልፍ በመጫን በአማርኛ ድምፅ ወደ ጽሑፍ በቀጥታ መጻፍ ይችላሉ።"
+                    : "በዚህ ብራውዘር ላይ የአማርኛ ድምፅ መለያ (Chrome / Edge) ስለሌለ በጽሑፍ ያስገቡ።"}
+                </span>
+              </div>
+
               {/* Attached Live Crowd Proof */}
               {liveProof && (
                 <div
@@ -461,7 +501,7 @@ export function DiscussionReportModal({
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                    <label className="block text-xs font-medium text-slate-600 mb-1.5">
                       ክፍለ ከተማ
                     </label>
                     <input
@@ -471,7 +511,7 @@ export function DiscussionReportModal({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                    <label className="block text-xs font-medium text-slate-600 mb-1.5">
                       የበጀት ዓመት
                     </label>
                     <input
@@ -481,9 +521,10 @@ export function DiscussionReportModal({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      ተቋም / ወረዳ
-                    </label>
+                    <VoiceFieldLabel
+                      label="ተቋም / ወረዳ"
+                      {...voiceLabelProps("institutionName", setInstitutionName)}
+                    />
                     <input
                       value={institutionName}
                       onChange={(e) => setInstitutionName(e.target.value)}
@@ -520,9 +561,10 @@ export function DiscussionReportModal({
                   </div>
                 )}
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
-                    የመወያያ አጀንዳ / ርእስ *
-                  </label>
+                  <VoiceFieldLabel
+                    label="የመወያያ አጀንዳ / ርእስ *"
+                    {...voiceLabelProps("agendaTopic", setAgendaTopic)}
+                  />
                   <input
                     required
                     value={agendaTopic}
@@ -531,9 +573,10 @@ export function DiscussionReportModal({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
-                    መግቢያ
-                  </label>
+                  <VoiceFieldLabel
+                    label="መግቢያ"
+                    {...voiceLabelProps("introduction", setIntroduction)}
+                  />
                   <textarea
                     rows={2}
                     value={introduction}
@@ -606,9 +649,13 @@ export function DiscussionReportModal({
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      ጥንካሬ *
-                    </label>
+                    <VoiceFieldLabel
+                      label="ጥንካሬ *"
+                      {...voiceLabelProps(
+                        "mainIdeasStrengths",
+                        setMainIdeasStrengths,
+                      )}
+                    />
                     <textarea
                       required
                       rows={3}
@@ -618,9 +665,13 @@ export function DiscussionReportModal({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      በአሉታ / ድክመት *
-                    </label>
+                    <VoiceFieldLabel
+                      label="በአሉታ / ድክመት *"
+                      {...voiceLabelProps(
+                        "mainIdeasWeaknesses",
+                        setMainIdeasWeaknesses,
+                      )}
+                    />
                     <textarea
                       required
                       rows={3}
@@ -630,9 +681,10 @@ export function DiscussionReportModal({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      በውይይቱ የተነሱ ጥያቄዎች *
-                    </label>
+                    <VoiceFieldLabel
+                      label="በውይይቱ የተነሱ ጥያቄዎች *"
+                      {...voiceLabelProps("questionsRaised", setQuestionsRaised)}
+                    />
                     <textarea
                       required
                       rows={3}
@@ -642,9 +694,13 @@ export function DiscussionReportModal({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      የሀሳብ ድምዳሜ / የተደረሱ ውሳኔዎች *
-                    </label>
+                    <VoiceFieldLabel
+                      label="የሀሳብ ድምዳሜ / የተደረሱ ውሳኔዎች *"
+                      {...voiceLabelProps(
+                        "conclusionAgreements",
+                        setConclusionAgreements,
+                      )}
+                    />
                     <textarea
                       required
                       rows={3}
@@ -654,20 +710,25 @@ export function DiscussionReportModal({
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      ልዩነት ሀሳቦች (ካሉ)
-                    </label>
+                    <VoiceFieldLabel
+                      label="ልዩነት ሀሳቦች (ካሉ)"
+                      {...voiceLabelProps(
+                        "dissentingOpinions",
+                        setDissentingOpinions,
+                      )}
+                    />
                     <input
                       value={dissentingOpinions}
                       onChange={(e) => setDissentingOpinions(e.target.value)}
                       className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs outline-none focus:border-[#005894]"
                     />
                   </div>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">
-                        አዝማሚያ (አዎንታ)
-                      </label>
+                      <VoiceFieldLabel
+                        label="አዝማሚያ (አዎንታ)"
+                        {...voiceLabelProps("trendPositive", setTrendPositive)}
+                      />
                       <input
                         value={trendPositive}
                         onChange={(e) => setTrendPositive(e.target.value)}
@@ -675,9 +736,10 @@ export function DiscussionReportModal({
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-slate-600 mb-1">
-                        አዝማሚያ (አሉታ)
-                      </label>
+                      <VoiceFieldLabel
+                        label="አዝማሚያ (አሉታ)"
+                        {...voiceLabelProps("trendNegative", setTrendNegative)}
+                      />
                       <input
                         value={trendNegative}
                         onChange={(e) => setTrendNegative(e.target.value)}
@@ -687,9 +749,10 @@ export function DiscussionReportModal({
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
-                    አጠቃላይ ማጠቃለያ
-                  </label>
+                  <VoiceFieldLabel
+                    label="አጠቃላይ ማጠቃለያ"
+                    {...voiceLabelProps("summary", setSummary)}
+                  />
                   <textarea
                     rows={2}
                     value={summary}
@@ -702,9 +765,10 @@ export function DiscussionReportModal({
               {/* 5. Sign-off */}
               <div className="bg-slate-50/70 rounded-xl p-4 border border-slate-200/90 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
-                    ሪፖርቱን ያዘጋጀዉ አካል *
-                  </label>
+                  <VoiceFieldLabel
+                    label="ሪፖርቱን ያዘጋጀዉ አካል *"
+                    {...voiceLabelProps("preparedBy", setPreparedBy)}
+                  />
                   <input
                     required
                     value={preparedBy}
@@ -713,7 +777,7 @@ export function DiscussionReportModal({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                  <label className="block text-xs font-medium text-slate-600 mb-1.5">
                     ኃላፊነት
                   </label>
                   <input

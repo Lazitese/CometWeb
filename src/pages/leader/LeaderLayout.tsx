@@ -44,31 +44,24 @@ export function LeaderLayout() {
         <div className="flex flex-col flex-1 min-h-0">
           {/* Brand Lockup */}
           <div className="p-4 border-b border-white/[0.12]">
-            <div className="flex items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-white p-1.5 flex items-center justify-center shrink-0">
-                  <img
-                    src="/images/logo.png"
-                    alt="COMET"
-                    className="w-full h-full object-contain"
-                  />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-medium text-white font-heading truncate">
-                    COMET
-                  </div>
-                  <div className="text-[11px] text-sky-100/80 truncate">
-                    {currentGroup?.name || t.roleLeader}
-                    {currentGroup?.woreda ? ` · ${currentGroup.woreda}` : ""}
-                  </div>
-                </div>
-              </div>
-              <div className="w-8 h-8 rounded-full bg-white overflow-hidden ring-1 ring-white/30 shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 rounded-full bg-white p-0.5 ring-1 ring-white/30 flex items-center justify-center shrink-0 overflow-hidden">
                 <img
                   src="/images/govlogo.jpeg"
                   alt="Prosperity Party"
                   className="w-full h-full object-cover rounded-full"
                 />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[13px] font-medium text-white font-heading truncate">
+                  {locale === "am"
+                    ? "አቃቂ ቃሊቲ የሴቶች ክንፍ"
+                    : "Akaki Kality Women's Wing"}
+                </div>
+                <div className="text-[11px] text-sky-100/80 truncate">
+                  {currentGroup?.name || t.roleLeader}
+                  {currentGroup?.woreda ? ` · ${currentGroup.woreda}` : ""}
+                </div>
               </div>
             </div>
           </div>
@@ -177,9 +170,14 @@ export function LeaderLayout() {
       </aside>
 
       <MobileNavHeader
-        brandTitle="COMET"
+        brandTitle={
+          locale === "am" ? "አቃቂ ቃሊቲ የሴቶች ክንፍ" : "Akaki Kality Women's Wing"
+        }
         brandSubtitle={`${currentGroup?.name || t.roleLeader}${currentGroup?.woreda ? ` · ${currentGroup.woreda}` : ""}`}
-        headerTitle={currentGroup?.name || "COMET"}
+        headerTitle={
+          currentGroup?.name ||
+          (locale === "am" ? "አቃቂ ቃሊቲ የሴቶች ክንፍ" : "Akaki Kality Women's Wing")
+        }
         headerSubtitle={`${profile?.full_name || t.roleLeader}${currentGroup?.woreda ? ` · ${currentGroup.woreda}` : ""}`}
         navItems={navItems}
         notificationsPath="/leader/notifications"

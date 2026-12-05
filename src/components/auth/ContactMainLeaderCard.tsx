@@ -30,8 +30,8 @@ export function ContactMainLeaderCard({
   const displayPhone = phoneInput.trim() || "09________";
 
   const templateMessage = isAm
-    ? `ሰላም ዋና መሪ፣ የ COMET መሪ መለያዬ የይለፍ ቃል ስለተረሳ እባክዎ ለስልክ ቁጥር ${displayPhone} የይለፍ ቃል ያድሱልኝ።`
-    : `Hello Main Leader, please reset my COMET Family Leader password for registered phone ${displayPhone}.`;
+    ? `ሰላም ዋና መሪ፣ የአቃቂ ቃሊቲ የሴቶች ክንፍ መሪ መለያዬ የይለፍ ቃል ስለተረሳ እባክዎ ለስልክ ቁጥር ${displayPhone} የይለፍ ቃል ያድሱልኝ።`
+    : `Hello Main Leader, please reset my Akaki Kality Women's Wing Leader password for registered phone ${displayPhone}.`;
 
   const handleCopy = async () => {
     try {
@@ -105,7 +105,7 @@ export function ContactMainLeaderCard({
                 ? "ዋና መሪዎ በአስተዳዳሪ ፖርታል አዲስ የይለፍ ቃል ያዘጋጅልዎታል"
                 : "Your Main Leader resets your login credential in the Coordinator portal",
               isAm
-                ? "በተሰጠዎት አዲስ የይለፍ ቃል ወደ COMET ተመልሰው ይግቡ"
+                ? "በተሰጠዎት አዲስ የይለፍ ቃል ወደ ፖርታሉ ተመልሰው ይግቡ"
                 : "Sign back in here using your phone number and new password",
             ].map((step, idx) => (
               <li

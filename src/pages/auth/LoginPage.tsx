@@ -1,23 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Bell,
-  CalendarBlank,
-  Camera,
+  ChartBar,
   Check,
   DeviceMobile,
   Eye,
   EyeSlash,
-  FileText,
-  House,
-  Key,
   LockKey,
-  MagnifyingGlass,
+  MapPin,
+  Microphone,
   QrCode,
-  SignOut,
   Translate,
   UserCircleGear,
-  UsersThree,
 } from "@phosphor-icons/react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useI18n } from "@/contexts/I18nContext";
@@ -102,77 +96,69 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#005894] lg:bg-white flex flex-col lg:grid lg:grid-cols-2">
-      {/* Left Form Column (Desktop) / Stacked Prosperity Band + Sheet (Mobile) */}
+      {/* Left Form Column (Desktop) / Compact Prosperity Header + Sheet (Mobile) */}
       <div className="flex flex-col flex-1 min-h-screen lg:justify-between lg:px-14 lg:py-8">
-        {/* Mobile Prosperity Royal Blue Header Band (< lg) */}
-        <div className="lg:hidden bg-[#005894] text-white px-5 pt-5 pb-9">
+        {/* Mobile Compact Header (< lg) */}
+        <div className="lg:hidden bg-[#005894] text-white px-5 pt-4 pb-6">
           <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-white p-1 flex items-center justify-center shrink-0">
-                <img
-                  src="/images/logo.png"
-                  alt="COMET"
-                  className="w-full h-full object-contain"
-                />
-              </div>
-              <div className="leading-tight">
-                <span className="block text-base font-medium font-heading">
-                  COMET
-                </span>
-                <span className="block text-[11px] text-sky-100/80">
-                  {isAm ? "የቤተሰብ መሪ ፖርታል" : "Family Leader Portal"}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-white overflow-hidden ring-1 ring-white/30">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-white p-0.5 ring-1 ring-white/30 overflow-hidden shrink-0">
                 <img
                   src="/images/govlogo.jpeg"
                   alt="Prosperity Party"
                   className="w-full h-full object-cover rounded-full"
                 />
               </div>
-              <button
-                type="button"
-                onClick={() => setLocale(isAm ? "en" : "am")}
-                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-white/20 bg-white/10 text-xs font-medium text-white hover:bg-white/15 transition-colors"
-              >
-                <Translate size={14} weight="regular" />
-                <span>{isAm ? "EN" : "አማ"}</span>
-              </button>
+              <span className="text-sm font-medium text-white font-heading truncate">
+                {isAm
+                  ? "አቃቂ ቃሊቲ የሴቶች ክንፍ"
+                  : "Akaki Kality Women's Wing"}
+              </span>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setLocale(isAm ? "en" : "am")}
+              className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-white/20 bg-white/10 text-xs font-medium text-white hover:bg-white/15 transition-colors shrink-0"
+            >
+              <Translate size={14} weight="regular" />
+              <span>{isAm ? "EN" : "አማ"}</span>
+            </button>
           </div>
 
-          <div className="mt-6 space-y-1.5">
-            <h1 className="text-[22px] font-medium leading-snug text-white font-heading">
-              {isAm ? "ወደ መሪ መለያዎ ይግቡ" : "Log in to your account"}
-            </h1>
-            <p className="text-xs text-sky-100/85 leading-relaxed">
-              {isAm
-                ? "የስብሰባ ክትትል፣ QR ማረጋገጫ እና የቤተሰብ ሪፖርት መቆጣጠሪያ"
-                : "Manage official sessions, verified turnout, and family reports"}
-            </p>
-          </div>
+          <h1 className="mt-4 text-xl font-medium leading-snug text-white font-heading">
+            {isAm ? "ወደ መለያዎ ይግቡ" : "Leader sign in"}
+          </h1>
         </div>
 
         {/* Desktop Minimal Top Bar (lg+) */}
         <header className="hidden lg:flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <img
-              src="/images/logo.png"
-              alt="COMET"
-              className="w-7 h-7 object-contain"
-            />
-            <span className="text-[19px] font-medium text-slate-900 font-heading">
-              COMET
-            </span>
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 rounded-full border border-slate-200 bg-white p-0.5 overflow-hidden shrink-0">
+              <img
+                src="/images/govlogo.jpeg"
+                alt="Prosperity Party"
+                className="w-full h-full object-cover rounded-full"
+              />
+            </div>
+            <div className="min-w-0 leading-tight">
+              <span className="block text-[15px] font-medium text-slate-900 font-heading truncate">
+                {isAm
+                  ? "አቃቂ ቃሊቲ የሴቶች ክንፍ"
+                  : "Akaki Kality Women's Wing"}
+              </span>
+              <span className="block text-[11px] text-slate-500 truncate">
+                {isAm
+                  ? "ብልፅግና ፓርቲ · የሴቶች ክንፍ ዘርፍ"
+                  : "Prosperity Party · Women's Wing Sector"}
+              </span>
+            </div>
           </div>
 
           <button
             type="button"
             onClick={() => setLocale(isAm ? "en" : "am")}
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-900/10 bg-white text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors"
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-900/10 bg-white text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors shrink-0"
           >
             <Translate size={14} weight="regular" className="text-slate-500" />
             <span>{isAm ? "EN" : "አማ"}</span>
@@ -180,7 +166,7 @@ export function LoginPage() {
         </header>
 
         {/* Form Card Body */}
-        <div className="flex-1 bg-white rounded-t-3xl lg:rounded-none -mt-4 lg:mt-0 px-5 pt-6 pb-6 sm:px-10 lg:p-0 flex flex-col justify-between lg:justify-center shadow-[0_-4px_16px_rgba(15,23,42,0.08)] lg:shadow-none">
+        <div className="flex-1 bg-white rounded-t-3xl lg:rounded-none -mt-3 lg:mt-0 px-5 pt-6 pb-6 sm:px-10 lg:p-0 flex flex-col justify-between lg:justify-center shadow-[0_-4px_16px_rgba(15,23,42,0.08)] lg:shadow-none">
           <main className="w-full max-w-[360px] mx-auto lg:my-auto lg:py-8">
             {/* Desktop Heading */}
             <div className="hidden lg:block space-y-1.5">
@@ -328,266 +314,136 @@ export function LoginPage() {
           {/* Subtle Footer */}
           <footer className="text-center text-xs text-slate-400 pt-6 lg:hidden">
             {isAm
-              ? "አቃቂ ቃሊቲ ክ/ከተማ የሴቶች ክንፍ · COMET"
-              : "Prosperity Party Women's Wing · COMET Portal"}
+              ? "ብልፅግና ፓርቲ · አቃቂ ቃሊቲ ክ/ከተማ የሴቶች ክንፍ ዘርፍ"
+              : "Prosperity Party · Akaki Kality Sub-City Women's Wing Sector"}
           </footer>
         </div>
 
         {/* Desktop Subtle Footer */}
         <footer className="hidden lg:block text-center text-xs text-slate-400 pt-4">
           {isAm
-            ? "አቃቂ ቃሊቲ ክ/ከተማ የሴቶች ክንፍ · የስብሰባና መገኘት ፖርታል"
-            : "Prosperity Party Women's Wing · Official COMET Portal"}
+            ? "ብልፅግና ፓርቲ · አቃቂ ቃሊቲ ክ/ከተማ የሴቶች ክንፍ ዘርፍ"
+            : "Prosperity Party · Akaki Kality Sub-City Women's Wing Sector"}
         </footer>
       </div>
 
-      {/* Right Prosperity Royal Blue Brand Showcase Panel + Angled Tablet Preview (Desktop lg+) */}
+      {/* Right Prosperity Royal Blue Platform Highlights Panel (Desktop lg+) */}
       <div className="hidden lg:flex p-4 pl-0">
-        <div className="relative w-full h-full rounded-[20px] bg-[#005894] border border-[#05386B] overflow-hidden flex flex-col p-10 xl:p-11 select-none">
-          {/* Top Partner Seal & Headline */}
-          <div className="relative z-10 max-w-[340px] space-y-4">
+        <div className="relative w-full h-full rounded-[20px] bg-[#005894] border border-[#05386B] overflow-hidden flex flex-col justify-between p-10 xl:p-11 text-white select-none">
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 320 320"
+            fill="none"
+            className="pointer-events-none absolute -right-16 -top-16 w-[280px] h-[280px] text-white/[0.09]"
+          >
+            <circle cx="160" cy="160" r="72" stroke="currentColor" strokeWidth="1" />
+            <circle cx="160" cy="160" r="110" stroke="currentColor" strokeWidth="1" />
+            <circle cx="160" cy="160" r="148" stroke="currentColor" strokeWidth="1" />
+          </svg>
+
+          <div className="relative z-10 space-y-5 max-w-lg">
             <div className="inline-flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-white p-0.5 ring-1 ring-white/25 overflow-hidden shrink-0">
+              <div className="w-10 h-10 rounded-full bg-white p-0.5 ring-1 ring-white/30 overflow-hidden shrink-0">
                 <img
                   src="/images/govlogo.jpeg"
                   alt="Prosperity Party"
-                  className="w-full h-full object-contain rounded-full"
+                  className="w-full h-full object-cover rounded-full"
                 />
               </div>
-              <div className="leading-tight text-white">
-                <div className="text-xs font-medium">
-                  {isAm ? "ብልፅግና ፓርቲ" : "Prosperity Party"}
+              <div className="leading-tight">
+                <div className="text-xs font-medium text-white">
+                  {isAm
+                    ? "ብልፅግና ፓርቲ · አቃቂ ቃሊቲ ክፍለ ከተማ"
+                    : "Prosperity Party · Akaki Kality Sub-City"}
                 </div>
-                <div className="text-[11px] text-sky-100/80">
-                  {isAm ? "አቃቂ ቃሊቲ የሴቶች ክንፍ" : "Akaki Kality Women's Wing"}
+                <div className="text-[11px] text-[#FFE59A]">
+                  {isAm ? "የሴቶች ክንፍ ዘርፍ" : "Women's Wing Sector"}
                 </div>
               </div>
             </div>
 
-            <h2 className="text-[28px] xl:text-[32px] font-medium leading-[1.2] text-white font-heading">
-              {isAm ? (
-                <>
-                  የተደራጀና የተጠናከረ
-                  <br />
-                  የቤተሰብ ማህበረሰብ
-                </>
-              ) : (
-                <>
-                  Empowering stronger
-                  <br />
-                  communities
-                </>
-              )}
-            </h2>
+            <div className="space-y-2">
+              <h2 className="text-[28px] xl:text-[31px] font-medium leading-[1.2] font-heading">
+                {isAm
+                  ? "የተደራጀ ቤተሰብ፣ የተረጋገጠ ተሳትፎ"
+                  : "Organized families, verified meetings"}
+              </h2>
+              <p className="text-sm text-sky-100/85 leading-relaxed">
+                {isAm
+                  ? "ለአቃቂ ቃሊቲ ክፍለ ከተማ የሴቶች ክንፍ ዘርፍ የተገነባ ፈጣን የስብሰባ፣ የመገኘትና የሪፖርት ሥርዓት።"
+                  : "Built for Akaki Kality Sub-City Women's Wing Sector to run GPS-verified sessions and instant field reports."}
+              </p>
+            </div>
           </div>
 
-          {/* Tilted Tablet Preview */}
-          <div className="relative flex-1 min-h-[420px]">
-            <div className="absolute left-[18%] xl:left-[20%] top-[22%] w-[560px] xl:w-[600px] -rotate-[25deg] origin-top-left bg-[#042E5A] p-2.5 rounded-[24px] shadow-[0_28px_60px_-12px_rgba(2,28,58,0.55)] ring-1 ring-white/20">
-              <div className="bg-white rounded-[16px] overflow-hidden flex min-h-[440px] text-slate-900">
-                {/* Inside Tablet: Mini Sidebar */}
-                <div className="w-[136px] border-r border-slate-100 bg-white p-3 flex flex-col justify-between shrink-0">
-                  <div className="space-y-3.5">
-                    <div className="flex items-center gap-2 px-1">
-                      <img
-                        src="/images/logo.png"
-                        alt=""
-                        className="w-4 h-4 object-contain"
-                      />
-                      <span className="text-[11px] font-medium text-slate-900">
-                        COMET
-                      </span>
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <div className="px-2 pb-0.5 text-[9px] font-medium text-slate-400">
-                        Workspace
-                      </div>
-                      <div className="flex items-center gap-2 px-2 py-1.5 rounded-md bg-[#EBF5FF] text-[10px] font-medium text-[#0077BE]">
-                        <House size={11} weight="fill" />
-                        <span>Dashboard</span>
-                      </div>
-                      <div className="flex items-center gap-2 px-2 py-1 text-[10px] text-slate-500">
-                        <UsersThree size={11} />
-                        <span>Family Group</span>
-                      </div>
-                      <div className="flex items-center gap-2 px-2 py-1 text-[10px] text-slate-500">
-                        <CalendarBlank size={11} />
-                        <span>Meetings</span>
-                      </div>
-                      <div className="flex items-center gap-2 px-2 py-1 text-[10px] text-slate-500">
-                        <FileText size={11} />
-                        <span>Reports</span>
-                      </div>
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <div className="px-2 pb-0.5 text-[9px] font-medium text-slate-400">
-                        Verification
-                      </div>
-                      <div className="flex items-center gap-2 px-2 py-1 text-[10px] text-slate-500">
-                        <QrCode size={11} />
-                        <span>Dynamic QR</span>
-                      </div>
-                      <div className="flex items-center gap-2 px-2 py-1 text-[10px] text-slate-500">
-                        <Key size={11} />
-                        <span>Member PIN</span>
-                      </div>
-                      <div className="flex items-center gap-2 px-2 py-1 text-[10px] text-slate-500">
-                        <Camera size={11} />
-                        <span>Crowd AI</span>
-                      </div>
-                    </div>
-
-                    <div className="space-y-0.5">
-                      <div className="px-2 pb-0.5 text-[9px] font-medium text-slate-400">
-                        Support
-                      </div>
-                      <div className="flex items-center gap-2 px-2 py-1 text-[10px] text-slate-500">
-                        <Bell size={11} />
-                        <span>Notices</span>
-                      </div>
-                    </div>
+          <div className="relative z-10 space-y-3 my-auto py-6">
+            {[
+              {
+                icon: MapPin,
+                title: isAm
+                  ? "በቋሚ ቦታ (GPS) የሚጀመሩ ስብሰባዎች"
+                  : "Venue-Locked Sessions",
+                desc: isAm
+                  ? "ስብሰባ የሚጀመረውም ሆነ ሪፖርት የሚላከው በተመዘገበው የቤተሰቡ ቦታ ውስጥ ብቻ ነው።"
+                  : "Sessions start and submit directly inside each family's registered venue.",
+              },
+              {
+                icon: QrCode,
+                title: isAm
+                  ? "በየ 25 ሰከንድ QR እና ባለ 4-አሃዝ PIN"
+                  : "Rotating QR & 4-Digit PIN",
+                desc: isAm
+                  ? "ተለዋዋጭ QR ኮድ እና PIN ኮድ የአባላትን ትክክለኛ መገኘት ወዲያውኑ ያረጋግጣሉ።"
+                  : "Rotating 25-second QR codes and PIN check-in keep attendance genuine.",
+              },
+              {
+                icon: Microphone,
+                title: isAm
+                  ? "የፊት ቆጠራ እና የአማርኛ ድምፅ ሪፖርት"
+                  : "Camera Headcount + Voice Dictation",
+                desc: isAm
+                  ? "የቀጥታ ካሜራ የፊት ቆጠራ እና በአማርኛ ድምፅ ወደ ጽሑፍ ሪፖርት ማዘጋጃ አለው።"
+                  : "Live camera count checks pair with Amharic voice-to-text report filling.",
+              },
+              {
+                icon: ChartBar,
+                title: isAm
+                  ? "ቀጥታ የወረዳና ክ/ከተማ ክትትል"
+                  : "Sub-City & Woreda Oversight",
+                desc: isAm
+                  ? "አጀንዳዎች፣ የስብሰባ ቆይታ ሰዓት እና የተፈረሙ ሪፖርቶች በቅጽበት ይደርሳሉ።"
+                  : "Official agendas, session timers, and PDF reports sync in real time.",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="flex items-start gap-3.5 rounded-xl bg-white/[0.07] border border-white/[0.12] px-4 py-3"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-white/15 border border-white/15 flex items-center justify-center shrink-0 mt-0.5 text-[#FFE59A]">
+                    <Icon size={18} weight="fill" />
                   </div>
-
-                  <div className="flex items-center gap-2 px-2 py-1 text-[10px] text-slate-400 border-t border-slate-100 pt-2">
-                    <SignOut size={11} />
-                    <span>Logout</span>
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-medium text-white font-heading">
+                      {item.title}
+                    </div>
+                    <p className="text-xs text-sky-100/80 mt-0.5 leading-relaxed">
+                      {item.desc}
+                    </p>
                   </div>
                 </div>
+              );
+            })}
+          </div>
 
-                {/* Inside Tablet: Main Workspace */}
-                <div className="flex-1 bg-[#F5F8FC] p-3.5 space-y-3 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 bg-white border border-slate-900/[0.08] rounded-md px-2 py-1 text-[9px] text-slate-400 w-32">
-                      <MagnifyingGlass size={10} />
-                      <span>Search member</span>
-                    </div>
-                    <span className="text-[9px] text-slate-500 shrink-0 tabular-nums">
-                      ወረዳ 09 · የቤተሰብ መዝገብ
-                    </span>
-                  </div>
-
-                  <div>
-                    <div className="text-[13px] font-medium text-slate-900">
-                      Family Session Overview
-                    </div>
-                    <div className="text-[9px] text-slate-500">
-                      Official agendas and verified turnout
-                    </div>
-                  </div>
-
-                  {/* Single Metric Strip */}
-                  <div className="bg-white rounded-lg border border-slate-900/[0.08] px-3 py-2.5 flex items-center justify-between gap-2">
-                    <div>
-                      <div className="text-[9px] text-slate-500">
-                        Session Attendance
-                      </div>
-                      <div className="mt-0.5">
-                        <span className="text-lg font-medium text-slate-900 tabular-nums">
-                          18/19
-                        </span>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-[9px] text-slate-400">
-                        AI Headcount
-                      </div>
-                      <div className="text-[10px] font-medium text-[#0077BE] tabular-nums">
-                        18 · Matched
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Roster Table */}
-                  <div className="bg-white rounded-lg border border-slate-900/[0.08] p-2.5 space-y-1.5">
-                    <div>
-                      <div className="text-[10px] font-medium text-slate-900">
-                        Family Attendance Roster
-                      </div>
-                      <div className="text-[8px] text-slate-400">
-                        Recently verified members
-                      </div>
-                    </div>
-
-                    <div className="divide-y divide-slate-100 text-[9px]">
-                      {[
-                        {
-                          initials: "TC",
-                          name: "Tsehay Cheru",
-                          method: "Auto",
-                          status: "Present",
-                        },
-                        {
-                          initials: "MA",
-                          name: "Mahder Abraham",
-                          method: "QR + GPS",
-                          status: "Present",
-                        },
-                        {
-                          initials: "ES",
-                          name: "Ethiopia Shimels",
-                          method: "4-Digit PIN",
-                          status: "Present",
-                        },
-                        {
-                          initials: "SM",
-                          name: "Seada Mifta",
-                          method: "4-Digit PIN",
-                          status: "Present",
-                        },
-                        {
-                          initials: "HG",
-                          name: "Hana Getachew",
-                          method: "QR + GPS",
-                          status: "Present",
-                        },
-                      ].map((row) => (
-                        <div
-                          key={row.name}
-                          className="py-1.5 flex items-center justify-between gap-2"
-                        >
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="w-4 h-4 rounded-full bg-slate-100 text-slate-600 text-[7px] font-medium flex items-center justify-center shrink-0">
-                              {row.initials}
-                            </span>
-                            <span className="font-medium text-slate-800 truncate">
-                              {row.name}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-2 shrink-0">
-                            <span className="text-slate-400">{row.method}</span>
-                            <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[8px] font-medium">
-                              {row.status}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Bottom Split Modules Row */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="bg-white rounded-lg border border-slate-900/[0.08] p-2">
-                      <div className="text-[9px] font-medium text-slate-800">
-                        Discussion Report
-                      </div>
-                      <div className="text-[8px] text-slate-400 mt-0.5">
-                        Camera proof ready
-                      </div>
-                    </div>
-                    <div className="bg-white rounded-lg border border-slate-900/[0.08] p-2">
-                      <div className="text-[9px] font-medium text-slate-800">
-                        Admin Agenda
-                      </div>
-                      <div className="text-[8px] text-[#0077BE] mt-0.5 font-medium">
-                        Document attached
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="relative z-10 pt-4 border-t border-white/15 flex items-center justify-between text-xs text-sky-100/80">
+            <span>
+              {isAm ? "ወረዳ 01 – 13 · አቃቂ ቃሊቲ" : "Woreda 01 – 13 · Akaki Kality"}
+            </span>
+            <span>
+              {isAm ? "የሴቶች ክንፍ ዘርፍ" : "Women's Wing Sector"}
+            </span>
           </div>
         </div>
       </div>

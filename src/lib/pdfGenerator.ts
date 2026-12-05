@@ -75,7 +75,7 @@ export async function downloadDiscussionReportPdf(
 
   container.innerHTML = `
     <div style="text-align:center;border-bottom:2px solid #0A2540;padding-bottom:12px;margin-bottom:16px;">
-      <h1 style="font-size:18px;font-weight:800;margin:0;color:#0A2540;">ብልጽግና ፓርቲ አቃቂ ቃሊቲ ክፍለ ከተማ የሴቶች ክንፍ</h1>
+      <h1 style="font-size:18px;font-weight:800;margin:0;color:#0A2540;">ብልጽግና ፓርቲ አቃቂ ቃሊቲ ክፍለ ከተማ የሴቶች ክንፍ ዘርፍ</h1>
       <p style="font-size:13px;color:#475569;margin:4px 0 0 0;">ይፋዊ የቤተሰብ ውይይት (ቢጋር) ሪፖርት</p>
     </div>
 
@@ -143,7 +143,7 @@ export async function downloadDiscussionReportPdf(
     await html2pdf()
       .set({
         margin: [10, 10, 10, 10],
-        filename: `COMET_Report_${report.report_date || "document"}.pdf`,
+        filename: `AkakiKality_WomensWing_Report_${report.report_date || "document"}.pdf`,
         image: { type: "jpeg", quality: 0.96 },
         html2canvas: { scale: 2, useCORS: true },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },

@@ -1,7 +1,7 @@
 export const am = {
   // Common & Branding
-  appName: "COMET",
-  appTagline: "የቡድን ስብሰባ እና የመገኘት ማረጋገጫ ስርዓት",
+  appName: "አቃቂ ቃሊቲ የሴቶች ክንፍ",
+  appTagline: "የብልፅግና ፓርቲ አቃቂ ቃሊቲ ክፍለ ከተማ የሴቶች ክንፍ ዘርፍ",
   language: "ቋንቋ",
   amharic: "አማርኛ",
   english: "English",
@@ -15,13 +15,13 @@ export const am = {
   retry: "እንደገና ሞክር",
 
   // Authentication & Role Selection
-  welcomeBack: "እንኳን ደህና መጡ!",
+  welcomeBack: "እንኳን ደህና መጡ",
   loginSubtitle: "የስብሰባ እና ክትትል መረጃዎን ለመጠቀም እባክዎ ይግቡ።",
   roleMember: "የቤተሰብ አባል",
   roleLeader: "የቤተሰብ ሰብሳቢ",
   selectRoleHint: "ሚናዎን ይምረጡ",
   emailLabel: "የኢሜይል አድራሻ",
-  emailPlaceholder: "user@comet.local",
+  emailPlaceholder: "user@akaki-women.et",
   passwordLabel: "የይለፍ ቃል",
   passwordPlaceholder: "የይለፍ ቃልዎን ያስገቡ",
   rememberMe: "አስታውሰኝ",

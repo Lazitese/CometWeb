@@ -42,29 +42,25 @@ export function MemberLayout() {
         <div className="flex flex-col flex-1 min-h-0">
           <div className="civic-rule shrink-0" />
           <div className="p-4 space-y-6 flex-1 overflow-y-auto">
-            <div className="flex items-center justify-between gap-2 pb-4 border-b border-slate-100">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-lg border border-slate-200 bg-white p-1 flex items-center justify-center shrink-0">
-                  <img
-                    src="/images/logo.png"
-                    alt="COMET"
-                    className="w-full h-full object-contain"
-                  />
+            <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100 min-w-0">
+              <div className="w-9 h-9 rounded-full border border-slate-200 bg-white p-0.5 flex items-center justify-center shrink-0 overflow-hidden">
+                <img
+                  src="/images/govlogo.jpeg"
+                  alt="Prosperity Party"
+                  className="w-full h-full object-cover rounded-full"
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="text-[13px] font-semibold text-[#005894] font-heading truncate">
+                  {locale === "am"
+                    ? "አቃቂ ቃሊቲ የሴቶች ክንፍ"
+                    : "Akaki Kality Women's Wing"}
                 </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-semibold text-[#005894] font-heading truncate">
-                    COMET አባል
-                  </div>
-                  <div className="text-[11px] text-slate-500 truncate">
-                    {currentGroup?.name || "የብልጽግና ቤተሰብ"}
-                  </div>
+                <div className="text-[11px] text-slate-500 truncate">
+                  {currentGroup?.name ||
+                    (locale === "am" ? "የሴቶች ክንፍ ዘርፍ" : "Women's Wing Sector")}
                 </div>
               </div>
-              <img
-                src="/images/govlogo.jpeg"
-                alt="Prosperity"
-                className="w-7 h-7 rounded-full object-contain border border-slate-200/80 shrink-0"
-              />
             </div>
 
             <nav className="space-y-1">
@@ -174,9 +170,17 @@ export function MemberLayout() {
       </aside>
 
       <MobileNavHeader
-        brandTitle="COMET አባል"
-        brandSubtitle={currentGroup?.name || "የብልጽግና ቤተሰብ"}
-        headerTitle={currentGroup?.name || "COMET አባል"}
+        brandTitle={
+          locale === "am" ? "አቃቂ ቃሊቲ የሴቶች ክንፍ" : "Akaki Kality Women's Wing"
+        }
+        brandSubtitle={
+          currentGroup?.name ||
+          (locale === "am" ? "የሴቶች ክንፍ ዘርፍ" : "Women's Wing Sector")
+        }
+        headerTitle={
+          currentGroup?.name ||
+          (locale === "am" ? "አቃቂ ቃሊቲ የሴቶች ክንፍ" : "Akaki Kality Women's Wing")
+        }
         headerSubtitle={profile?.full_name || t.roleMember}
         navItems={navItems}
         notificationsPath="/member/notifications"

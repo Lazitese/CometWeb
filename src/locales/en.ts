@@ -1,7 +1,7 @@
 export const en = {
   // Common & Branding
-  appName: "COMET",
-  appTagline: "Group Meeting & High-Integrity Attendance Platform",
+  appName: "Akaki Kality Women's Wing",
+  appTagline: "Akaki Kality Sub-City Prosperity Party Women's Wing Sector",
   language: "Language",
   amharic: "አማርኛ",
   english: "English",
@@ -15,13 +15,13 @@ export const en = {
   retry: "Retry",
 
   // Authentication & Role Selection
-  welcomeBack: "Welcome Back!",
+  welcomeBack: "Welcome Back",
   loginSubtitle: "Please sign in to access your attendance and meeting portal.",
   roleMember: "Group Member",
   roleLeader: "Group Leader",
   selectRoleHint: "Select your role",
   emailLabel: "Email Address",
-  emailPlaceholder: "user@comet.local",
+  emailPlaceholder: "user@akaki-women.et",
   passwordLabel: "Password",
   passwordPlaceholder: "Enter your password",
   rememberMe: "Remember me",

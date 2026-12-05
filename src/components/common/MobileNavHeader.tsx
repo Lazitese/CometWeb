@@ -152,11 +152,11 @@ export function MobileNavHeader({
           <div className="flex flex-col flex-1 min-h-0">
             <div className="p-4 border-b border-white/[0.12] flex items-center justify-between gap-2.5">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-lg bg-white p-1.5 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-full bg-white p-0.5 ring-1 ring-white/30 flex items-center justify-center shrink-0 overflow-hidden">
                   <img
-                    src="/images/logo.png"
-                    alt="COMET"
-                    className="w-full h-full object-contain"
+                    src="/images/govlogo.jpeg"
+                    alt="Prosperity Party"
+                    className="w-full h-full object-cover rounded-full"
                   />
                 </div>
                 <div className="min-w-0">
@@ -169,23 +169,14 @@ export function MobileNavHeader({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
-                <div className="w-7 h-7 rounded-full bg-white overflow-hidden ring-1 ring-white/30">
-                  <img
-                    src="/images/govlogo.jpeg"
-                    alt="Prosperity Party"
-                    className="w-full h-full object-cover rounded-full"
-                  />
-                </div>
-                <button
-                  type="button"
-                  onClick={handleClose}
-                  aria-label={locale === "am" ? "ምናሌ ዝጋ" : "Close menu"}
-                  className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
-                >
-                  <X size={16} weight="bold" />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={handleClose}
+                aria-label={locale === "am" ? "ምናሌ ዝጋ" : "Close menu"}
+                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              >
+                <X size={16} weight="bold" />
+              </button>
             </div>
 
             <nav className="p-3 space-y-1 flex-1 overflow-y-auto">

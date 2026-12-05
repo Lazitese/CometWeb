@@ -12,13 +12,17 @@ export function ForgotPasswordPage() {
       {/* Top Bar */}
       <header className="h-14 px-5 sm:px-8 border-b border-slate-900/[0.08] bg-white flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <img
-            src="/images/logo.png"
-            alt="COMET"
-            className="w-7 h-7 object-contain"
-          />
-          <span className="text-base font-medium text-slate-900 font-heading">
-            COMET
+          <div className="w-8 h-8 rounded-full border border-slate-200 overflow-hidden bg-white p-0.5 shrink-0">
+            <img
+              src="/images/govlogo.jpeg"
+              alt="Prosperity Party"
+              className="w-full h-full object-cover rounded-full"
+            />
+          </div>
+          <span className="text-sm sm:text-base font-medium text-slate-900 font-heading truncate">
+            {locale === "am"
+              ? "አቃቂ ቃሊቲ የሴቶች ክንፍ"
+              : "Akaki Kality Women's Wing"}
           </span>
         </div>
 
